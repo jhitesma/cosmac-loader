@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cosmac-loader"
+version = "0.1.0"
+description = "Load programs into COSMAC 1802 machines (Elf, ELF II, Membership Card) over two wires from an Arduino"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+serial = ["pyserial>=3.5"]
+test = ["pytest>=7"]
+
+[project.scripts]
+cosmac-load = "cosmac_loader.cli:main"
+
+[tool.setuptools]
+# Run from a checkout (bin/cosmac-load) or `pip install -e .`: the tool reads
+# loader/ and hosts/ from the repository.
+packages = ["cosmac_loader"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

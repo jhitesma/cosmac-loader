@@ -1,0 +1,150 @@
+# cosmac-loader
+
+Load programs into a COSMAC 1802 machine from a PC, through an Arduino, over
+two wires. You key in a 34-byte bootstrap once. The tool then sends a small
+resident loader, followed by your program from any 1802 assembler's Intel HEX
+(or a raw binary, or a cosmac-color-life `rom.json`). The Q LED says whether
+every checksum matched.
+
+No expansion cards and no changes to the computer: the two wires go to two
+free `/EF` inputs on the 1802.
+
+| Host profile      | Machine                                   | Entry      | Default lines        |
+|-------------------|-------------------------------------------|------------|----------------------|
+| `pe-elf`          | COSMAC Elf (Popular Electronics, 1976)    | toggles    | clock /EF2, data /EF3 |
+| `avi-elf-ii`      | AVI ELF II Rev D (Netronics ELF II repro) | hex keypad | clock /EF2, data /EF3 |
+| `membership-card` | 1802 Membership Card (unconfirmed lines)  | toggles    | clock /EF2, data /EF1 |
+
+Other machines need a profile in `hosts/` (a short JSON file), or command-line overrides
+(`--clock`, `--ram-top`, `--clock-ef`, `--data-ef`).
+
+## How it works
+
+```
+ PC ── USB ── Arduino ──D2──1k──▶ /EF (clock)  ┐
+                       ──D3──1k──▶ /EF (data)   ├─ 1802
+                       ──GND─────  ground       │
+                       ◀─D4─────── Q (optional) ┘
+```
+
+1. **Bootstrap** (`loader/bootstrap.asm`, 34 bytes, keyed in at 0000). It
+   receives stage 2 into the top of RAM and jumps to it.
+2. **Stage 2** (`loader/stage2.asm`, 113 bytes, sent by the PC). It reads
+   records: load N bytes at an address, with a checksum; run at an address;
+   or end. When it ends, Q on means every checksum matched and a blinking Q
+   means one didn't. A bad load is never run.
+3. **Your program** is sent as records. Several files can go in one load.
+
+Bits are clocked by the Arduino, so the transfer does not depend on matching
+baud rates: the 1802 waits for each clock edge. The default timing is
+derived from the host's clock and has a 2× margin, which the tests check. At
+1.79 MHz a byte takes 3.4 ms, so 1.6 KB loads in about 6 s.
+
+The wire protocol and record format are in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+## Quick start
+
+On the computer the Arduino is plugged into:
+
+```sh
+pip3 install pyserial
+bin/cosmac-load hosts
+bin/cosmac-load keyin --host avi-elf-ii          # the 34 bytes, steps and wiring
+```
+
+Flash `firmware/cosmac_loader` to a 5 V Arduino (Nano, Uno, Pro Mini 5 V,
+Leonardo) with the Arduino IDE or `make upload PORT=...`. Wire it as
+`keyin` shows, then:
+
+```sh
+bin/cosmac-load send --host avi-elf-ii --port /dev/cu.usbserial-1410 program.hex
+```
+
+The tool opens the port, which puts the lines in their idle state, then
+prints the bootstrap and waits. Key in the bootstrap, start it, and press
+Enter. If Q is wired to D4, the tool reads the result itself.
+
+Useful options:
+
+- `--run 0000` starts the program as soon as it is loaded, exactly as if
+  from reset (P = 0, X = 0, R0 = start).
+- `--resident` is for hosts that keep RAM when powered off (the AVI ELF II's
+  battery backup). Stage 2 is still in place, so you only key in
+  `C0 hh ll` (a long branch to it) and the tool skips sending it.
+- `--slow 2` doubles the timing, for long wires or a doubtful clock.
+- `--stage2-at ADDR` and `--ram-top ADDR` move stage 2 or set the RAM size.
+
+To check a load without hardware first, use `plan` and `sim`:
+
+```sh
+bin/cosmac-load plan --host pe-elf examples/qblink.hex
+bin/cosmac-load sim  --host pe-elf examples/qblink.hex --run 0
+```
+
+### Without a PC
+
+`cosmac-load sketch --host H FILE...` writes `firmware/cosmac_loader/payload.h`.
+Flash the sketch with it and the Arduino carries the program on its own:
+press a button wired from D5 to GND (or send `G` over serial) to load it. The
+bootstrap bytes are in the header's comments.
+
+### LIFE-0 from cosmac-color-life
+
+```sh
+bin/cosmac-load send --host avi-elf-ii --port /dev/cu.usbserial-1410 \
+    ../cosmac-color-life/build/cdp1861/rom.json
+```
+
+(`make rom` in cosmac-color-life writes `rom.json`.) LIFE-0 uses RAM up to
+0FFF, so the ELF II needs at least 4 KB.
+
+## Hosts
+
+**AVI ELF II.** Set the RAM jumpers to 32 KB if you can: stage 2 then sits
+at 7F8F–7FFF, out of the way. Nothing else may drive /EF2 or /EF3 while
+loading (a Hyperboard or cassette card might).
+
+**PE Elf (256 bytes).** Stage 2 takes 008F–00FF, so programs can use
+0000–008E (143 bytes). Pass `--ram-top` if your Elf has more memory. EF4
+is the INPUT button; EF1–EF3 are free on the original design. `keyin` prints
+each byte as switch positions.
+
+**Membership Card.** The EF lines and RAM layout depend on the revision and
+jumpers. Check the schematic before wiring and override as needed.
+
+**3.3 V boards** (ESP32, RP2040) can run the firmware, but their 3.3 V high
+is not a reliable high for the 1802's 5 V CMOS inputs. Put a 74HCT buffer,
+powered from 5 V, in between (set `INVERT` in the sketch if it inverts).
+
+## Development
+
+Open the repository in its dev container (VS Code Dev Containers or
+Codespaces). It includes Python with pytest and pyserial, g++, arduino-cli
+with the AVR core, and Claude Code.
+
+```sh
+make test     # simulator, loader, image and firmware-timing tests
+make demo     # a whole load for every host profile, in the simulator
+make fw       # build the firmware (FQBN=arduino:avr:nano by default)
+make tools    # toolchain versions
+```
+
+USB devices don't reach a container on macOS, so run `send` and `upload`
+on the Mac itself. Everything else works in the container.
+
+Layout:
+
+```
+loader/           bootstrap.asm, stage2.asm (assembled per host by the tool)
+cosmac_loader/    the tool: core.py (hosts, assembly, records, timing, waveform),
+                  sim1802.py (cycle-counted 1802), simulate.py, images.py,
+                  link.py (bridge serial protocol), cli.py, asm1802.py
+hosts/            host profiles
+firmware/         cosmac_loader/ Arduino bridge (wire.h is the bit timing)
+tests/            pytest; fw_wire_test.cpp checks the firmware's timing
+                  against the waveform the simulator uses
+examples/         qblink.asm: a Q blinker that fits a 256-byte Elf
+docs/PROTOCOL.md  wire, record and bridge protocols
+```
+
+The assembler is `asm1802.py` from cosmac-color-life.

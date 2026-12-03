@@ -1,0 +1,26 @@
+{
+  "name": "pe-elf",
+  "title": "COSMAC Elf (Popular Electronics, 1976)",
+  "clock_hz": 1789773,
+  "ram": [[0, 255]],
+  "entry": "toggles",
+  "clock_ef": 2,
+  "data_ef": 3,
+  "q_led": true,
+  "wiring": [
+    "Arduino D2 -> 1k -> 1802 pin 23 (/EF2)  clock",
+    "Arduino D3 -> 1k -> 1802 pin 22 (/EF3)  data",
+    "Arduino GND -> Elf ground",
+    "optional: 1802 pin 4 (Q) -> Arduino D4, so the tool can read the result"
+  ],
+  "keyin": [
+    "LOAD on, RUN off (load mode; memory protect off).",
+    "For each byte: set the eight data switches (up = 1, bit 7 on the left), press INPUT.",
+    "LOAD off, then RUN on. The bootstrap now waits for the Arduino."
+  ],
+  "notes": [
+    "The base Elf has 256 bytes: stage 2 takes the top of page 0, so programs must end below it (`cosmac-load plan` shows the limit). Pass --ram-top if yours is expanded.",
+    "EF4 is the INPUT button on the Elf; EF1-EF3 are free on the original design.",
+    "The Elf's clock is set by its crystal; pass --clock if yours differs from 1.79 MHz."
+  ]
+}

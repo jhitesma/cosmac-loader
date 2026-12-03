@@ -1,0 +1,32 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest pyserial
+      - name: Simulator, loader and firmware-timing tests
+        run: make test
+      - name: Every host in the simulator
+        run: make demo
+
+  firmware:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        fqbn: ["arduino:avr:nano", "arduino:avr:uno", "arduino:avr:leonardo"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: arduino-cli core install arduino:avr
+      - run: make fw FQBN=${{ matrix.fqbn }}

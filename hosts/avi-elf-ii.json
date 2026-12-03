@@ -1,0 +1,26 @@
+{
+  "name": "avi-elf-ii",
+  "title": "AVI ELF II Rev D (Netronics ELF II reproduction)",
+  "clock_hz": 1789773,
+  "ram": [[0, 32767]],
+  "entry": "keypad",
+  "clock_ef": 2,
+  "data_ef": 3,
+  "q_led": true,
+  "wiring": [
+    "Arduino D2 -> 1k -> 1802 pin 23 (/EF2)  clock",
+    "Arduino D3 -> 1k -> 1802 pin 22 (/EF3)  data",
+    "Arduino GND -> ELF II ground",
+    "optional: 1802 pin 4 (Q) -> Arduino D4, so the tool can read the result"
+  ],
+  "keyin": [
+    "RESET, then LOAD.",
+    "For each byte: type the two hex digits, press INPUT.",
+    "RESET, then RUN. The bootstrap now waits for the Arduino."
+  ],
+  "notes": [
+    "RAM jumpers: 32 KB puts stage 2 at 7F.. (out of the way of most programs). Pass --ram-top for a smaller setting.",
+    "/EF2 and /EF3 must be free: nothing else (Hyperboard, cassette card) may drive them while loading.",
+    "With the battery backup fitted, stage 2 stays resident: see --resident."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "membership-card",
+  "title": "1802 Membership Card (Lee Hart)",
+  "clock_hz": 1789773,
+  "ram": [[0, 32767]],
+  "entry": "toggles",
+  "clock_ef": 2,
+  "data_ef": 1,
+  "q_led": true,
+  "wiring": [
+    "Arduino D2 -> 1k -> 1802 pin 23 (/EF2)  clock",
+    "Arduino D3 -> 1k -> 1802 pin 24 (/EF1)  data",
+    "Arduino GND -> card ground",
+    "optional: 1802 pin 4 (Q) -> Arduino D4, so the tool can read the result"
+  ],
+  "keyin": [
+    "Front panel: hold CLEAR, set LOAD (WAIT and CLEAR both on).",
+    "For each byte: set the eight data switches, press IN.",
+    "Back to CLEAR, then RUN. The bootstrap now waits for the Arduino."
+  ],
+  "notes": [
+    "Unconfirmed: check your card's revision for which EF lines are free. /EF3 is usually the bit-banged serial input and /EF4 the IN button, so the defaults use /EF2 and /EF1; override with --clock-ef/--data-ef.",
+    "RAM size and placement depend on the card's jumpers and ROM; pass --ram-top to match. Clock: pass --clock if yours is not 1.79 MHz.",
+    "1802 pins can be reached on the card's 30-pin expansion header or with an IC clip."
+  ]
+}
