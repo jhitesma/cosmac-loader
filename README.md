@@ -154,8 +154,7 @@ pip install pyserial pytest
 python bin/cosmac-load send --host avi-elf-ii --port COM3 program.hex
 ```
 
- Device
-Manager shows the COM port under *Ports (COM & LPT)*.
+Device Manager shows the COM port under *Ports (COM & LPT)*.
 
 Layout:
 
