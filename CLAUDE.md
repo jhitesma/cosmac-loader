@@ -39,4 +39,7 @@ repos are cosmac-color-life (LIFE ROMs, `rom.json`) and its cosmac-vdp card.
 - Changing the record format or the bridge commands means bumping
   `PROTOCOL` in both `link.py` and the sketch, and updating
   `docs/PROTOCOL.md`.
-- Untested on real hardware so far. Say so in docs until it has been.
+- Real hardware: only the AVI ELF II has been tested (2026-12-04, full
+  bootstrap and `--run`; `--resident` not yet confirmed). Keep README's
+  "Hardware status" table current, and say "untested" for the PE Elf and
+  the Membership Card until they have been.

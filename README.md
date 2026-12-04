@@ -18,6 +18,14 @@ free `/EF` inputs on the 1802.
 Other machines need a profile in `hosts/` (a short JSON file), or command-line overrides
 (`--clock`, `--ram-top`, `--clock-ef`, `--data-ef`).
 
+## Hardware status
+
+| Host | Status |
+|------|--------|
+| AVI ELF II | **Works.** First real load on 2026-12-04: an Arduino Uno with 1.2 kΩ resistors on /EF2 and /EF3, no Q wire, default timing. The bootstrap, stage 2 and `--run 0` loaded and started a 31-byte hex counter. `--resident` and larger loads (LIFE-0) are not confirmed on hardware yet. |
+| PE Elf | Untested on real hardware; simulator only. |
+| Membership Card | Untested on real hardware; simulator only. |
+
 ## How it works
 
 ```
@@ -96,13 +104,35 @@ bin/cosmac-load send --host avi-elf-ii --port /dev/cu.usbserial-1410 \
 ```
 
 (`make rom` in cosmac-color-life writes `rom.json`.) LIFE-0 uses RAM up to
-0FFF, so the ELF II needs at least 4 KB.
+0FFF, so the ELF II needs at least 4 KB. It shows its picture through the
+ELF II's on-board 1861. According to the ELF II schematic, that needs J9/J10
+on pins 1–2 (1861 EFx to /EF1) and J11/J12 on pins 1–2 (N0 to DISP ON);
+otherwise LIFE can hang in its display interrupt. Q toggles once per
+generation while it runs.
 
 ## Hosts
 
 **AVI ELF II.** Set the RAM jumpers to 32 KB if you can: stage 2 then sits
 at 7F8F–7FFF, out of the way. Nothing else may drive /EF2 or /EF3 while
 loading (a Hyperboard or cassette card might).
+
+The easiest place to connect is an empty expansion slot (P1–P5 are wired in
+parallel):
+
+| Arduino | Bus pin | Signal |
+|---------|---------|--------|
+| D2 → 1k | 70 | /EF2 (clock) |
+| D3 → 1k | 74 | /EF3 (data) |
+| GND | 82 (or 80, 5, 7) | ground |
+| D4 (optional) | 18 | Q |
+
+In the even-numbered row, counting holes up from the bottom of the slot:
+GND is at holes 3 and 4, /EF4 at 5, /EF3 at **7** and /EF2 at **9**. Holes 6
+and 8 are N0 and N1, which the CPU drives, so don't land on them. A single
+Dupont pin is not gripped well by the edge socket: solder to the slot's
+pins on the underside, or use a prototyping card. Any series resistor from
+about 470 Ω to 2.2 kΩ works; RN3's 22 kΩ pull-ups on the EF lines still give
+a clean low.
 
 **PE Elf (256 bytes).** Stage 2 takes 008F–00FF, so programs can use
 0000–008E (143 bytes). Pass `--ram-top` if your Elf has more memory. EF4
