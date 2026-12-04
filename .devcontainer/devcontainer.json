@@ -14,7 +14,7 @@
   "remoteEnv": {
     "PATH": "/home/vscode/.local/bin:${containerWorkspaceFolder}/bin:${containerEnv:PATH}"
   },
-  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postCreateCommand": "sed 's/\\r$//' .devcontainer/post-create.sh | bash",
   "customizations": {
     "vscode": {
       "extensions": ["anthropic.claude-code", "ms-python.python"]

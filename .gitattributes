@@ -1,0 +1,7 @@
+# Keep LF everywhere, even on Windows checkouts (core.autocrlf=true): the
+# dev container runs these files in Linux, where a CR breaks shell scripts,
+# shebangs and the Makefile.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

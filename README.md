@@ -129,8 +129,23 @@ make fw       # build the firmware (FQBN=arduino:avr:nano by default)
 make tools    # toolchain versions
 ```
 
-USB devices don't reach a container on macOS, so run `send` and `upload`
-on the Mac itself. Everything else works in the container.
+USB devices don't reach the container (on macOS at all; on Windows only through
+`usbipd`), so run `send` and `upload` on the host itself. Everything else works
+in the container.
+
+**Windows:** `.gitattributes` keeps every file LF, which the container's shell
+scripts need. A checkout made before that file existed still has CRLF files. Fix
+it once, then use *Dev Containers: Rebuild Container*:
+
+```sh
+git pull
+git rm -rq --cached .
+git reset --hard
+```
+
+To load from Windows itself, install Python and `pip install pyserial`, then run
+`python bin\cosmac-load send --host avi-elf-ii --port COM3 program.hex`. Device
+Manager shows the COM port under *Ports (COM & LPT)*.
 
 Layout:
 
