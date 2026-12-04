@@ -8,3 +8,4 @@ __pycache__/
 firmware/cosmac_loader/payload.h
 # Project memory stash (persists via the workspace bind mount; restored by post-create)
 .claude-memory/
+.venv/

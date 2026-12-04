@@ -143,8 +143,18 @@ git rm -rq --cached .
 git reset --hard
 ```
 
-To load from Windows itself, install Python and `pip install pyserial`, then run
-`python bin\cosmac-load send --host avi-elf-ii --port COM3 program.hex`. Device
+To load from Windows itself, use a virtual environment in the repo. A system-wide
+Python under `C:\PythonXY` usually can't be written to without admin rights. In
+Git Bash:
+
+```sh
+python -m venv .venv
+source .venv/Scripts/activate      # PowerShell: .venv\Scripts\Activate.ps1
+pip install pyserial pytest
+python bin/cosmac-load send --host avi-elf-ii --port COM3 program.hex
+```
+
+ Device
 Manager shows the COM port under *Ports (COM & LPT)*.
 
 Layout:
