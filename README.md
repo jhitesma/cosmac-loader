@@ -89,6 +89,19 @@ bin/cosmac-load plan --host pe-elf examples/qblink.hex
 bin/cosmac-load sim  --host pe-elf examples/qblink.hex --run 0
 ```
 
+### Key-in page
+
+[jhitesma.github.io/cosmac-loader](https://jhitesma.github.io/cosmac-loader/)
+shows the bootstrap for each host in large print, readable from a few feet
+away while you key it in. It also shows the switch patterns, the steps, and
+both loader listings. Under *Your program* it does the same for any code: paste or
+type hex, or open an Intel HEX file, a binary or a `rom.json`. Each byte gets
+a cell with its address, and ◀ ▶ or the arrow keys keep your place. Files
+never leave the browser.
+
+`make site` builds it into `build/site/` from `loader/*.asm` and `site/`;
+the Pages workflow publishes it from `main`.
+
 ### Without a PC
 
 `cosmac-load sketch --host H FILE...` writes `firmware/cosmac_loader/payload.h`.
@@ -149,13 +162,14 @@ powered from 5 V, in between (set `INVERT` in the sketch if it inverts).
 ## Development
 
 Open the repository in its dev container (VS Code Dev Containers or
-Codespaces). It includes Python with pytest and pyserial, g++, arduino-cli
-with the AVR core, and Claude Code.
+Codespaces). It includes Python with pytest and pyserial, g++, Node,
+arduino-cli with the AVR core, and Claude Code.
 
 ```sh
 make test     # simulator, loader, image and firmware-timing tests
 make demo     # a whole load for every host profile, in the simulator
 make fw       # build the firmware (FQBN=arduino:avr:nano by default)
+make site     # the key-in page, into build/site
 make tools    # toolchain versions
 ```
 
@@ -198,6 +212,8 @@ firmware/         cosmac_loader/ Arduino bridge (wire.h is the bit timing)
 tests/            pytest; fw_wire_test.cpp checks the firmware's timing
                   against the waveform the simulator uses
 examples/         qblink.asm: a Q blinker that fits a 256-byte Elf
+site/             the key-in page (index.html) and its readers (program.js);
+                  cosmac_loader/site.py fills in the loader listings
 docs/PROTOCOL.md  wire, record and bridge protocols
 ```
 

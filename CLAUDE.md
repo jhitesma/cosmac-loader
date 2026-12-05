@@ -21,6 +21,9 @@ repos are cosmac-color-life (LIFE ROMs, `rom.json`) and its cosmac-vdp card.
 - `make demo` loads the example in the simulator for every host.
 - `make fw` builds the firmware with arduino-cli (`FQBN=`).
   `make upload PORT=` flashes it.
+- `make site` builds the key-in page (GitHub Pages) into `build/site`
+  from `site/` and the loader sources; `tests/test_site.py` checks its bytes
+  against `keyin` and runs `site/program.js`'s tests under Node.
 - `make tools` prints toolchain versions. Tools found missing go into
   `.devcontainer/`, not just installed by hand.
 
