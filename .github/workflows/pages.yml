@@ -1,6 +1,6 @@
 name: Pages
 
-# The key-in page: built from loader/*.asm and site/, published to GitHub Pages.
+# The page: built from loader/*.asm, site/ and the bridge firmware, published to GitHub Pages.
 # One-time setup: Settings > Pages > Source: GitHub Actions.
 on:
   push:
@@ -28,9 +28,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pytest
-      - name: Page tests (loader bytes, readers)
+      - name: Page tests (loader bytes, readers, Web Serial loader and flasher)
         run: python -m pytest -q tests/test_site.py
-      - run: make site
+      - uses: arduino/setup-arduino-cli@v2
+      - run: arduino-cli core install arduino:avr
+      - name: Page, with the bridge firmware to flash
+        run: make site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

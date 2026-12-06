@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>COSMAC Key-in, Large Print</title>
-<meta name="description" content="Key 1802 programs into an Elf, ELF II or Membership Card by hand: large-print bytes and switch patterns for the cosmac-loader bootstrap, or for any program you paste or open.">
+<title>COSMAC Loader</title>
+<meta name="description" content="Load programs into an Elf, ELF II or Membership Card from the browser through an Arduino, or key them in by hand from large-print bytes and switch patterns.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Archivo:wght@600;800&display=swap">
 <style>
@@ -12,11 +12,12 @@
    IDEA: the ELF II's red hex LED readout beside a printed assembler listing.
    PICTURE: the bytes to key in as big LED-red cells, the next one ringed.
    COLOUR and TYPE: near-black ground, warm white code, LED red bytes; Archivo titles, IBM Plex Mono code.
-   LAYOUT: sticky control bar; loader view (key-in, bootstrap, stage 2) or your-program view (input, then cells). */
+   LAYOUT: sticky control bar; three views: bootstrap, load over the Arduino, your program by hand. */
 :root{color-scheme:light dark;
   --bg:light-dark(#fbfaf7,#12100e);--panel:light-dark(#efece6,#1c1916);--ink:light-dark(#141210,#f4efe6);
   --dim:light-dark(#5d564e,#b3a998);--led:light-dark(#c2180c,#ff4a35);--ledbg:light-dark(#fff1ee,#2a0d09);
-  --lab:light-dark(#0a5d74,#7fd3e6);--rule:light-dark(#d6d0c6,#38322c);--bad:light-dark(#a3122a,#ff8a9a);--fs:30px}
+  --lab:light-dark(#0a5d74,#7fd3e6);--rule:light-dark(#d6d0c6,#38322c);--bad:light-dark(#a3122a,#ff8a9a);
+  --good:light-dark(#1d6b2f,#8fe0a0);--fs:30px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -27,9 +28,11 @@ a{color:var(--lab)}
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .grp>span{color:var(--dim);font-size:15px;margin-inline-end:4px}
 button,.btn{font:600 17px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--rule);
-  background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+  background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,.btn:focus-within,textarea:focus-visible,input:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+button.go{background:var(--led);border-color:var(--led);color:#fff;font-size:20px;min-height:54px;padding:0 28px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-within,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 .where{font:700 20px 'IBM Plex Mono',monospace;color:var(--led);white-space:nowrap}
 .nav{display:flex;gap:6px;flex-wrap:wrap}.nav a{font-weight:600;padding:8px 6px}
 .band{padding:clamp(20px,3vw,44px) max(3vw,12px)}
@@ -60,30 +63,51 @@ body.nocm .cm,body.nocm .ln.hdr,body.nocm .ln.onlycm{display:none}
 .wrap{max-width:1600px;margin:0 auto}
 .view{display:none}.view.show{display:block}
 .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,18rem);gap:16px 24px;align-items:start}
-textarea{width:100%;min-height:12em;font:400 18px/1.5 'IBM Plex Mono',monospace;padding:12px;border-radius:10px;
+textarea{width:100%;min-height:10em;font:400 18px/1.5 'IBM Plex Mono',monospace;padding:12px;border-radius:10px;
   border:2px solid var(--rule);background:var(--panel);color:var(--ink);resize:vertical}
 textarea.drop{border-color:var(--led)}
 .side{display:grid;gap:12px}
 label{font-weight:600}
-input[type=text]{font:600 20px 'IBM Plex Mono',monospace;width:6.5ch;min-height:44px;padding:0 8px;border-radius:8px;
-  border:2px solid var(--rule);background:var(--bg);color:var(--ink);text-transform:uppercase}
+input[type=text],select{font:600 20px 'IBM Plex Mono',monospace;min-height:44px;padding:0 8px;border-radius:8px;
+  border:2px solid var(--rule);background:var(--bg);color:var(--ink)}
+input[type=text]{width:6.5ch;text-transform:uppercase}
+input.bad{border-color:var(--bad)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--led);vertical-align:middle}
 .btn input{position:absolute;width:1px;height:1px;opacity:0}
 .sum{font:600 clamp(18px,2vw,22px) 'IBM Plex Mono',monospace;margin:18px 0 0}
 .err{color:var(--bad);font-weight:600;margin:10px 0 0;padding-inline-start:1.2em}
 .empty{color:var(--dim);font-size:20px;margin-top:20px}
 code{font-family:'IBM Plex Mono',monospace}
 footer{color:var(--dim);font-size:15px}
+/* load view */
+.stepc{border-top:2px solid var(--rule);padding:22px 0 8px;display:grid;grid-template-columns:3ch minmax(0,1fr);gap:0 14px}
+.stepc>.n{font:800 34px/1 Archivo,sans-serif;color:var(--led)}
+.stepc h2{font-size:clamp(24px,3vw,32px);margin-bottom:10px}
+.opts{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center}
+.opts label{display:inline-flex;gap:10px;align-items:center}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;color:var(--lab);min-height:44px;display:flex;align-items:center}
+details .opts{padding:10px 0}
+.plan{font:600 clamp(16px,1.8vw,19px)/1.5 'IBM Plex Mono',monospace;margin:14px 0 0;color:var(--dim)}
+.boot{font:700 calc(var(--fs)*1.25)/1.4 'IBM Plex Mono',monospace;color:var(--led);margin:6px 0 10px;overflow-x:auto}
+.boot span{color:var(--dim);font-weight:600;margin-inline-end:1.2ch}
+.status{font-weight:600;font-size:19px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+progress{width:min(100%,640px);height:22px;accent-color:var(--led);display:block;margin:14px 0 4px}
+.plab{font:600 16px 'IBM Plex Mono',monospace;color:var(--dim)}
+.log{list-style:none;padding:0;margin:12px 0 0;font-size:19px;font-weight:600;max-width:70ch}
+.log li{padding:4px 0}.log .ok{color:var(--good)}.log .bad{color:var(--bad)}.log .info{color:var(--ink)}
+.note{background:var(--panel);border-radius:10px;padding:14px 16px;font-size:18px;max-width:70ch}
 @media(max-width:700px){.in{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.ln{grid-template-columns:5ch minmax(0,1fr)}.ln .by{grid-column:2}.ln .src{grid-column:1/-1;padding-inline-start:2ch}.nav{display:none}}
+@media(max-width:600px){.ln{grid-template-columns:5ch minmax(0,1fr)}.ln .by{grid-column:2}.ln .src{grid-column:1/-1;padding-inline-start:2ch}.nav{display:none}.stepc{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <div class="bar" role="toolbar" aria-label="View controls">
-  <div class="grp"><button id="vLoader" data-v="loader">cosmac-loader</button><button id="vCode" data-v="code">Your program</button></div>
+  <div class="grp"><button id="vLoader">Bootstrap</button><button id="vLoad">Load</button><button id="vCode">Your program</button></div>
   <div class="grp" id="hosts"><span>Host</span></div>
   <div class="grp"><span>Size</span><button id="dn" aria-label="Smaller text">A−</button><button id="up" aria-label="Larger text">A+</button></div>
-  <div class="grp"><button id="sw" aria-pressed="false">Switches</button><button id="cm" aria-pressed="true">Comments</button></div>
-  <div class="grp"><button id="prev" aria-label="Previous byte">◀</button><span class="where" id="where" aria-live="polite">—</span><button id="next" aria-label="Next byte">▶</button></div>
+  <div class="grp" id="toggles"><button id="sw" aria-pressed="false">Switches</button><button id="cm" aria-pressed="true">Comments</button></div>
+  <div class="grp" id="stepper"><button id="prev" aria-label="Previous byte">◀</button><span class="where" id="where" aria-live="polite">—</span><button id="next" aria-label="Next byte">▶</button></div>
   <nav class="nav" id="nav"><a href="#keyin">Key-in</a><a href="#bootstrap">Bootstrap</a><a href="#stage2">Stage 2</a></nav>
 </div>
 <div class="wrap">
@@ -93,12 +117,13 @@ footer{color:var(--dim);font-size:15px}
   <h1 id="ktitle">Key in the bootstrap at 0000</h1>
   <p class="sub" id="ksub"></p>
   <ol class="steps" id="ksteps"></ol>
+  <ul class="err" id="kerr"></ul>
   <div id="keys"></div>
   <p class="hint" id="kres"></p>
 </section>
 <section class="band" id="bootstrap">
   <h2>Bootstrap</h2>
-  <p class="sub">loader/bootstrap.asm, assembled for this host. Address, bytes, source.</p>
+  <p class="sub" id="bsub">loader/bootstrap.asm, assembled for this host. Address, bytes, source.</p>
   <div class="lst" id="lboot"></div>
 </section>
 <section class="band" id="stage2">
@@ -108,17 +133,86 @@ footer{color:var(--dim);font-size:15px}
 </section>
 </div>
 
+<div class="view" id="load">
+<section class="band">
+  <h1>Load a program through the Arduino</h1>
+  <p class="sub">What <code>cosmac-load send</code> does, from this page: plug the bridge Arduino into this computer, wire it to the 1802 as the bootstrap view shows, and go.</p>
+  <p class="note" id="noserial" hidden>Loading needs Web Serial, which Chrome, Edge and Opera have on desktop computers. This browser doesn't, but the bootstrap and key-in views work here.</p>
+
+  <div class="stepc"><span class="n">1</span><div>
+    <h2>Program</h2>
+    <div id="slot-load"></div>
+  </div></div>
+
+  <div class="stepc"><span class="n">2</span><div>
+    <h2>Options</h2>
+    <div class="opts">
+      <label>Run at <input id="oRun" type="text" maxlength="4" placeholder="—" aria-describedby="oRunH"></label>
+      <label><input id="oRes" type="checkbox"> Stage 2 is resident</label>
+      <label>Speed <select id="oSlow"><option value="1">normal</option><option value="1.5">slow ×1.5</option><option value="2">slow ×2</option><option value="4">slow ×4</option></select></label>
+    </div>
+    <p class="hint" id="oRunH">Run at: start the program there once it is loaded, as from reset. Blank: stop with Q on when every checksum matched. Resident: stage 2 survived in battery-backed RAM, so you key in only 3 bytes.</p>
+    <details id="adv"><summary>Advanced: RAM, stage 2, clock, EF lines</summary>
+      <div class="opts">
+        <label>RAM top <input id="oRam" type="text" maxlength="4" placeholder="auto"></label>
+        <label>Stage 2 at <input id="oAt" type="text" maxlength="4" placeholder="auto"></label>
+        <label>Clock MHz <input id="oClk" type="text" maxlength="6" placeholder="auto" style="text-transform:none"></label>
+        <label>Clock /EF <select id="oCef"><option value="">auto</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label>Data /EF <select id="oDef"><option value="">auto</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      </div>
+      <p class="hint">The same as <code>--ram-top</code>, <code>--stage2-at</code>, <code>--clock</code>, <code>--clock-ef</code> and <code>--data-ef</code>. They change the bootstrap too, here and in the Bootstrap view.</p>
+    </details>
+    <ul class="err" id="planErr"></ul>
+    <p class="plan" id="plan"></p>
+  </div></div>
+
+  <div class="stepc"><span class="n">3</span><div>
+    <h2>Arduino</h2>
+    <p class="status" id="conn">Not connected.</p>
+    <div class="row"><button id="bConnect">Connect…</button><button id="bPort" hidden>Use another port…</button></div>
+    <details id="flashBox"><summary>Flash the bridge firmware</summary>
+      <p class="hint" id="fwInfo"></p>
+      <div class="row">
+        <label>Board <select id="fBoard"><option value="uno">Uno</option><option value="nano">Nano</option><option value="nanoold">Nano (old bootloader)</option></select></label>
+        <button id="bFlash">Flash firmware</button>
+      </div>
+      <p class="hint">Only for the Uno and Nano (ATmega328P). For a Leonardo or Pro Mini, use the Arduino IDE or <code>make upload</code>. Clone Nanos sold since 2018 mostly have the new bootloader; if one doesn't answer, try the other.</p>
+    </details>
+  </div></div>
+
+  <div class="stepc"><span class="n">4</span><div>
+    <h2>Key in the bootstrap</h2>
+    <p class="hint" style="margin-top:0" id="bootH"></p>
+    <div class="boot" id="bootTxt"></div>
+    <ol class="steps" id="lsteps"></ol>
+  </div></div>
+
+  <div class="stepc"><span class="n">5</span><div>
+    <h2>Send</h2>
+    <button class="go" id="bSend">Send to the 1802</button>
+    <progress id="prog" max="1" value="0" hidden></progress><span class="plab" id="plab"></span>
+    <ul class="log" id="log" aria-live="polite"></ul>
+  </div></div>
+</section>
+</div>
+
 <div class="view" id="code">
 <section class="band">
   <h1>Key in your own program</h1>
   <p class="sub">Paste hex, type it, or open a file. Each byte gets a large cell with its address, ready to key in by hand.</p>
+  <div id="slot-code"></div>
+  <div id="segs"></div>
+</section>
+</div>
+
+<div id="progIn">
   <div class="in">
     <div>
       <label for="src">Program</label>
       <textarea id="src" spellcheck="false" autocomplete="off" placeholder="7B 7A 30 00     ; one byte after another&#10;0100: F8 10 B1  ; an address with a colon starts a new place&#10;; or open a .hex, .bin or rom.json file"></textarea>
     </div>
     <div class="side">
-      <div><label for="org">Start address</label><br><input id="org" type="text" value="0000" maxlength="4" inputmode="text" aria-describedby="orgh"></div>
+      <div><label for="org">Start address</label><br><input id="org" type="text" value="0000" maxlength="4" aria-describedby="orgh"></div>
       <p class="hint" id="orgh" style="margin:0">For bytes before any address, and for binary files.</p>
       <label class="btn">Open file…<input id="file" type="file" accept=".hex,.ihx,.ihex,.bin,.rom,.img,.json,.txt"></label>
       <button id="clear">Clear</button>
@@ -127,44 +221,80 @@ footer{color:var(--dim);font-size:15px}
   <p class="hint">Intel HEX (lines starting with <code>:</code>), bytes as <code>F8 7F</code>, <code>F87F</code>, <code>0xF8,$7F</code>, and the output of <code>cosmac-load keyin</code> all work. Text after <code>;</code> or <code>//</code> is ignored. A binary file loads at the start address; a cosmac-color-life <code>rom.json</code> at 0000. Files never leave your browser.</p>
   <ul class="err" id="errs"></ul>
   <p class="sum" id="sum"></p>
-  <div id="segs"></div>
-</section>
 </div>
 
-<footer class="band">From <a href="https://github.com/jhitesma/cosmac-loader">cosmac-loader</a>: the loader listings are built from <code>loader/*.asm</code> by the same code as <code>cosmac-load keyin</code>. Tap a byte, or use ◀ ▶ and the arrow keys, to keep your place.</footer>
+<footer class="band">From <a href="https://github.com/jhitesma/cosmac-loader">cosmac-loader</a>. The bootstrap, stage 2 and records are built by the same rules as <code>cosmac-load</code>, and its tests check them byte for byte. Tap a byte, or use ◀ ▶ and the arrow keys, to keep your place.</footer>
 </div>
 
 <script id="loader-data" type="application/json">__LOADER_DATA__</script>
 <script src="program.js"></script>
+<script src="loader.js"></script>
+<script src="stk500.js"></script>
 <script>
 {
-let D = {};
-try { D = JSON.parse(document.getElementById('loader-data').textContent); } catch (e) {}
+let ALL = {};
+try { ALL = JSON.parse(document.getElementById('loader-data').textContent); } catch (e) {}
+const LIST = ALL.listings || {}, W = ALL.web, FW = ALL.firmware;
+const LD = W ? Loader.makeLoader(W) : null;
 const NAMES = {'avi-elf-ii':'AVI ELF II','pe-elf':'PE Elf','membership-card':'Membership Card'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const h2 = b => b.toString(16).toUpperCase().padStart(2,'0');
 const h4 = n => n.toString(16).toUpperCase().padStart(4,'0');
 const bits = b => { const s = b.toString(2).padStart(8,'0'); return s.slice(0,4)+' '+s.slice(4); };
+const hexOf = a => Array.from(a, h2).join('');
 const store = {get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const HOSTS = W ? Object.keys(W.hosts) : Object.keys(LIST);
 
-let view = 'loader';
-let host = store.get('cl-host','avi-elf-ii'); if (!D[host]) host = Object.keys(D)[0] || '';
+let view = '';
+let host = store.get('cl-host','avi-elf-ii'); if (!HOSTS.includes(host)) host = HOSTS[0] || '';
 let fs = +store.get('cl-fs',30) || 30;
-const marks = {loader: +store.get('cl-mark-loader',-1), code: +store.get('cl-mark-code',-1)};
-let swOn = {loader: null, code: store.get('cl-sw-code','0') === '1'};
+const marks = {loader: +store.get('cl-mark-loader',-1), code: +store.get('cl-mark-code',-1), load: -1};
+let swCode = store.get('cl-sw-code','0') === '1';
+let program = {segs: [], errors: []};
+
+/* ---- options (shared by the bootstrap and load views) ---- */
+const OPT_IDS = ['oRun','oRes','oSlow','oRam','oAt','oClk','oCef','oDef'];
+function loadOpts(){
+  let o = {}; try { o = JSON.parse(store.get('cl-opts','{}')) || {}; } catch (e) {}
+  for (const id of OPT_IDS) if (id in o) { const el = $(id); if (el.type === 'checkbox') el.checked = !!o[id]; else el.value = o[id]; }
+}
+function saveOpts(){
+  const o = {}; for (const id of OPT_IDS) { const el = $(id); o[id] = el.type === 'checkbox' ? el.checked : el.value; }
+  store.set('cl-opts', JSON.stringify(o));
+}
+/* -> {o: options for Loader, bad: [messages]} */
+function opts(){
+  const bad = [], o = {host};
+  const hex = (id, name) => {
+    const el = $(id), v = el.value.trim();
+    el.classList.remove('bad');
+    if (!v) return null;
+    if (!/^[0-9a-f]{1,4}$/i.test(v)) { el.classList.add('bad'); bad.push(`${name}: "${v}" is not a hex address`); return null; }
+    return parseInt(v, 16);
+  };
+  o.run = hex('oRun', 'Run at'); o.ramTop = hex('oRam', 'RAM top'); o.at = hex('oAt', 'Stage 2 at');
+  const c = $('oClk'), cv = c.value.trim(); c.classList.remove('bad');
+  if (cv) { const m = parseFloat(cv); if (!(m > 0 && m <= 10)) { c.classList.add('bad'); bad.push(`Clock: "${cv}" is not a clock in MHz`); } else o.clockHz = Math.round(m * 1e6); }
+  if ($('oCef').value) o.clockEf = +$('oCef').value;
+  if ($('oDef').value) o.dataEf = +$('oDef').value;
+  o.slow = +$('oSlow').value || 1;
+  o.resident = $('oRes').checked;
+  return {o, bad};
+}
 
 /* ---- cells: one per byte, in address order ---- */
 function cells(segs){
   let i = 0;
   return segs.map(g => {
     const head = segs.length > 1 || g.addr ? `<h3>${h4(g.addr)}–${h4(g.addr+g.bytes.length-1)} · ${g.bytes.length} bytes</h3>` : '';
-    const ks = g.bytes.map((b,j) => `<div class="k" data-i="${i++}"><b>${h4(g.addr+j)}</b><i>${h2(b)}</i><u>${bits(b)}</u></div>`).join('');
+    const ks = Array.from(g.bytes, (b,j) => `<div class="k" data-i="${i++}"><b>${h4(g.addr+j)}</b><i>${h2(b)}</i><u>${bits(b)}</u></div>`).join('');
     return head + `<div class="keys">${ks}</div>`;
   }).join('');
 }
-const viewCells = () => [...$(view).querySelectorAll('.k')];
+const viewCells = () => view ? [...$(view).querySelectorAll('.k')] : [];
 function showMark(scroll){
+  if (!view) return;
   const ks = viewCells(), m = marks[view];
   ks.forEach((k,i) => { k.classList.toggle('on', i === m); k.classList.toggle('done', m >= 0 && i < m); });
   const k = ks[m];
@@ -178,7 +308,17 @@ function move(d){
   showMark(true);
 }
 
-/* ---- loader view ---- */
+/* ---- the bootstrap for the current host and options ---- */
+function keyin(){
+  const {o, bad} = opts();
+  if (bad.length) return {bad};
+  try {
+    const k = LD.keyin(o);
+    return {...k, o, bytes: o.resident ? LD.resident(k.org) : k.boot};
+  } catch (e) { return {bad: [e.message]}; }
+}
+
+/* ---- bootstrap view ---- */
 function src(raw){
   const i = raw.indexOf(';');
   const code = i < 0 ? raw : raw.slice(0,i), cm = i < 0 ? '' : raw.slice(i);
@@ -198,26 +338,39 @@ function listing(rows){
     return `<div class="ln ${cls}"><span class="ad">${esc(a)}</span><span class="by">${esc(b)}</span><span class="src">${src(raw)}</span></div>`;
   }).join('');
 }
-function renderLoader(){
-  $('hosts').innerHTML = '<span>Host</span>' + Object.keys(D).map(k =>
+function renderHosts(){
+  $('hosts').innerHTML = '<span>Host</span>' + HOSTS.map(k =>
     `<button data-h="${esc(k)}" aria-pressed="${k===host}">${esc(NAMES[k]||k)}</button>`).join('');
-  const h = D[host];
-  if (!h) { $('ksub').textContent = 'Loader data is filled in by `make site`.'; return; }
-  const bytes = h.bytes.match(/../g).map(x => parseInt(x,16));
-  $('ktitle').textContent = `Key in ${bytes.length} bytes at 0000`;
-  $('ksub').textContent = `${h.title}. Stage 2 (${h.n} bytes) goes to ${h.org}. Clock on /EF${h.clk}, data on /EF${h.dat}.`;
+}
+function renderLoader(){
+  const L = LIST[host], k = keyin();
+  $('kerr').innerHTML = (k.bad || []).map(e => `<li>${esc(e)}</li>`).join('');
+  if (k.bad) { $('keys').innerHTML = ''; $('ksub').textContent = ''; $('kres').textContent = ''; $('ksteps').innerHTML = ''; return; }
+  const h = k.h;
+  $('ktitle').textContent = `Key in ${k.bytes.length} bytes at 0000`;
+  $('ksub').textContent = k.o.resident
+    ? `${h.title}. Stage 2 is already at ${h4(k.org)}: this jumps to it.`
+    : `${h.title}. Stage 2 (${k.s2.length} bytes) goes to ${h4(k.org)}. Clock on /EF${h.clock_ef}, data on /EF${h.data_ef}.`;
   $('ksteps').innerHTML = h.keyin.map(s => `<li>${esc(s)}</li>`).join('');
-  $('keys').innerHTML = cells([{addr:0, bytes}]);
-  $('kres').textContent = `Stage 2 still in RAM (battery backup)? Key in only ${h.resident.match(/../g).join(' ')} at 0000 and send with --resident.`;
-  $('lboot').innerHTML = listing(h.boot);
-  $('s2sub').textContent = `loader/stage2.asm at ${h.org}, inside one page. The bootstrap receives it, or it is already resident.`;
-  $('ls2').innerHTML = listing(h.s2);
+  $('keys').innerHTML = cells([{addr:0, bytes:k.bytes}]);
+  $('kres').textContent = k.o.resident ? '' :
+    `Stage 2 still in RAM (battery backup)? Tick "Stage 2 is resident" in Load and key in only ${hexOf(LD.resident(k.org)).match(/../g).join(' ')}.`;
+  // The listings are assembled at the profile's own placement; say so when the options move it.
+  const same = L && L.bytes === hexOf(k.boot);
+  $('bsub').textContent = same ? 'loader/bootstrap.asm, assembled for this host. Address, bytes, source.'
+    : `loader/bootstrap.asm as assembled for the ${NAMES[host]||host} profile; your options change some bytes (the cells above are right).`;
+  $('lboot').innerHTML = L ? listing(L.boot) : '';
+  $('s2sub').textContent = L ? `loader/stage2.asm at ${L.org}, inside one page. The bootstrap receives it, or it is already resident.` +
+    (same ? '' : ` With your options it goes to ${h4(k.org)}.`) : '';
+  $('ls2').innerHTML = L ? listing(L.s2) : '';
+  if (view === 'loader') showMark(false);
 }
 
-/* ---- your-program view ---- */
-function renderCode(){
+/* ---- the program (shared by load and your-program views) ---- */
+function renderProgram(){
   const org = parseInt($('org').value, 16);
-  const r = Program.parseText($('src').value, Number.isNaN(org) ? 0 : org);
+  program = Program.parseText($('src').value, Number.isNaN(org) ? 0 : org);
+  const r = program;
   $('errs').innerHTML = r.errors.slice(0,8).map(e => `<li>${esc(e)}</li>`).join('') +
     (r.errors.length > 8 ? `<li>and ${r.errors.length-8} more</li>` : '');
   const n = r.segs.reduce((s,g) => s + g.bytes.length, 0);
@@ -225,29 +378,140 @@ function renderCode(){
   $('segs').innerHTML = n ? cells(r.segs) : `<p class="empty">Nothing to key in yet.</p>`;
   if (marks.code >= n) marks.code = -1;
   if (view === 'code') showMark(false);
+  renderPlan();
 }
+
+/* ---- load view ---- */
+function prepared(){
+  const {o, bad} = opts();
+  if (bad.length) return {bad};
+  if (program.errors.length) return {bad: ['Fix the program first (see above).']};
+  try { return {prep: LD.prepare({...o, segs: program.segs}), o}; }
+  catch (e) { return {bad: [e.message]}; }
+}
+function renderPlan(){
+  if (!LD) return;
+  const k = keyin(), p = prepared();
+  const bad = p.bad && program.segs.length ? p.bad : (k.bad || []);
+  $('planErr').innerHTML = bad.map(e => `<li>${esc(e)}</li>`).join('');
+  if (p.prep) {
+    const {prep, o} = p, n2 = o.resident ? 0 : prep.s2.length;
+    $('plan').textContent = `stage 2 ${h4(prep.org)}–${h4(prep.org+prep.s2.length-1)}${o.resident ? ' (resident: not sent)' : ''} · ` +
+      `${n2 + prep.recs.length} bytes on the wire, about ${LD.estimateS(prep.tm, n2, prep.recs.length).toFixed(1)} s · ` +
+      (o.run != null ? `then runs at ${h4(o.run)}` : 'then Q on when every checksum matches');
+  } else $('plan').textContent = program.segs.length ? '' : 'Add a program above.';
+  if (k.bad) { $('bootTxt').innerHTML = ''; $('lsteps').innerHTML = ''; }
+  else {
+    const rows = [];
+    for (let i = 0; i < k.bytes.length; i += 8) rows.push(`<div><span>${h4(i)}</span>${Array.from(k.bytes.slice(i,i+8), h2).join(' ')}</div>`);
+    $('bootTxt').innerHTML = rows.join('');
+    $('bootH').innerHTML = `${esc(k.h.title)}, at 0000. <a href="#keyin">Large cells and switch patterns →</a>`;
+    $('lsteps').innerHTML = k.h.keyin.map(s => `<li>${esc(s)}</li>`).join('');
+  }
+  $('bSend').disabled = busy || !p.prep || !serialOk;
+}
+OPT_IDS.forEach(id => $(id).addEventListener('input', () => { saveOpts(); renderLoader(); renderPlan(); }));
+
+/* ---- serial: connect, send, flash ---- */
+const serialOk = !!(LD && Loader.WebPort.supported());
+let port = null, br = null, connected = false, busy = false;
+function say(kind, text){
+  const li = document.createElement('li'); li.className = kind; li.textContent = text;
+  const log = $('log'); log.appendChild(li);
+  while (log.children.length > 10) log.firstChild.remove();
+}
+function progress(done, total, what){
+  $('prog').hidden = false; $('prog').max = total; $('prog').value = done;
+  $('plab').textContent = `${what}: ${done}/${total}`;
+}
+function setBusy(b){
+  busy = b;
+  for (const id of ['bConnect','bPort','bFlash']) $(id).disabled = b || !serialOk;
+  renderPlan();
+}
+function setConn(text, ok){
+  $('conn').textContent = text; $('conn').style.color = ok ? 'var(--good)' : '';
+  $('bConnect').textContent = connected ? 'Reconnect' : 'Connect…';
+  $('bPort').hidden = !port;
+}
+async function pickPort(){
+  try { port = await Loader.WebPort.request(); return true; }
+  catch (e) { say('info', 'No port chosen.'); return false; }
+}
+async function connect(){
+  if (!port && !await pickPort()) return false;
+  setBusy(true);
+  try {
+    if (br) { await br.close(); }
+    connected = false;
+    setConn('Opening the port; the Arduino restarts…');
+    br = new Loader.Bridge(port, W);
+    const r = await br.open();
+    if (r.ok) { connected = true; setConn(`Bridge ready: ${r.line}.`, true); return true; }
+    await br.close();
+    setConn(r.msg + '.');
+    say('bad', r.msg + (FW ? '. Flash the firmware below if this is the bridge Arduino.' : '.'));
+    if (FW) $('flashBox').open = true;
+    return false;
+  } catch (e) {
+    setConn('Could not open the port.');
+    say('bad', `Could not open the port: ${e.message}. Is another program (Arduino IDE, cosmac-load) using it?`);
+    return false;
+  } finally { setBusy(false); }
+}
+$('bConnect').onclick = () => connect();
+$('bPort').onclick = async () => { if (br) await br.close(); connected = false; port = null; setConn('Not connected.'); if (await pickPort()) connect(); };
+$('bSend').onclick = async () => {
+  const p = prepared(); if (!p.prep) return;
+  if (!connected && !await connect()) return;
+  setBusy(true); $('log').innerHTML = '';
+  say('info', p.o.resident ? 'Sending the program to the resident stage 2…' : 'Sending stage 2, then the program…');
+  try { await Loader.sendLoad(br, p.prep, {resident: p.o.resident}, say, progress); }
+  catch (e) {
+    say('bad', e.message + '.');
+    if (/closed|no answer/.test(e.message)) { connected = false; setConn('Disconnected.'); }
+  } finally { setBusy(false); }
+};
+$('bFlash').onclick = async () => {
+  if (!FW) return;
+  if (!port && !await pickPort()) return;
+  setBusy(true); $('log').innerHTML = '';
+  try {
+    if (br) await br.close();
+    connected = false; setConn('Flashing…');
+    const hex = Program.parseIhex(FW.hex);
+    await Stk500.flash(port, Stk500.image(hex.segs), $('fBoard').value, t => say('info', t), progress);
+    say('ok', 'Firmware flashed. Checking it answers…');
+  } catch (e) {
+    say('bad', e.message + '.'); setConn('Not connected.'); setBusy(false); return;
+  }
+  setBusy(false);
+  await connect();
+};
+if (FW) $('fwInfo').textContent = `The prebuilt bridge firmware (protocol ${FW.protocol}, built from firmware/cosmac_loader for the ${FW.mcu}). It replaces whatever sketch is on the board.`;
+else { $('flashBox').hidden = true; }
+if (!serialOk) { $('noserial').hidden = false; }
+addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---- program input ---- */
 let t;
 const saveCode = () => { store.set('cl-src', $('src').value); store.set('cl-org', $('org').value); };
-$('src').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saveCode(); renderCode(); }, 200); });
-$('org').addEventListener('input', () => { saveCode(); renderCode(); });
-$('clear').onclick = () => { $('src').value = ''; marks.code = -1; saveCode(); renderCode(); $('src').focus(); };
-
-/* A file becomes editable text: 16 bytes a line, each line with its address. */
+$('src').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saveCode(); renderProgram(); }, 200); });
+$('org').addEventListener('input', () => { saveCode(); renderProgram(); });
+$('clear').onclick = () => { $('src').value = ''; marks.code = -1; saveCode(); renderProgram(); $('src').focus(); };
 function asText(segs){
   return segs.map(g => {
     const out = [];
-    for (let o = 0; o < g.bytes.length; o += 16) out.push(`${h4(g.addr+o)}: ${g.bytes.slice(o,o+16).map(h2).join(' ')}`);
+    for (let o = 0; o < g.bytes.length; o += 16) out.push(`${h4(g.addr+o)}: ${Array.from(g.bytes.slice(o,o+16), h2).join(' ')}`);
     return out.join('\n');
   }).join('\n');
 }
 async function openFile(f){
   const org = parseInt($('org').value, 16) || 0;
   const r = Program.parseFile(f.name, new Uint8Array(await f.arrayBuffer()), org);
-  if (r.errors.length && !r.segs.length) {
-    $('errs').innerHTML = `<li>${esc(f.name)}: ${esc(r.errors[0])}</li>`; return;
-  }
+  if (r.errors.length && !r.segs.length) { $('errs').innerHTML = `<li>${esc(f.name)}: ${esc(r.errors[0])}</li>`; return; }
   $('src').value = `; ${f.name.replace(/[\r\n]/g,' ')}\n` + asText(r.segs);
-  marks.code = -1; saveCode(); renderCode();
+  marks.code = -1; saveCode(); renderProgram();
   r.errors.forEach(e => $('errs').insertAdjacentHTML('beforeend', `<li>${esc(f.name)}: ${esc(e)}</li>`));
 }
 $('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) openFile(f); e.target.value = ''; });
@@ -256,30 +520,40 @@ ta.addEventListener('dragover', e => { e.preventDefault(); ta.classList.add('dro
 ta.addEventListener('dragleave', () => ta.classList.remove('drop'));
 ta.addEventListener('drop', e => { e.preventDefault(); ta.classList.remove('drop'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
 
-/* ---- shared controls ---- */
+/* ---- views and shared controls ---- */
+const hostSw = () => store.get('cl-sw-'+host, W && W.hosts[host] && W.hosts[host].entry === 'toggles' ? '1' : '0') === '1';
 function setSw(on){
-  swOn[view] = on; $('sw').setAttribute('aria-pressed', on); $(view).classList.toggle('sw', on);
-  if (view === 'code') store.set('cl-sw-code', on ? '1' : '0'); else store.set('cl-sw-'+host, on ? '1' : '0');
+  $('sw').setAttribute('aria-pressed', on);
+  $('loader').classList.toggle('sw', view === 'loader' && on); $('code').classList.toggle('sw', view === 'code' && on);
+  if (view === 'code') { swCode = on; store.set('cl-sw-code', on ? '1' : '0'); } else if (view === 'loader') store.set('cl-sw-'+host, on ? '1' : '0');
 }
-function hostSw(){ return store.get('cl-sw-'+host, D[host] && D[host].entry === 'toggles' ? '1' : '0') === '1'; }
 function setView(v){
   view = v;
-  for (const x of ['loader','code']) $(x).classList.toggle('show', x === v);
-  $('vLoader').setAttribute('aria-pressed', v === 'loader'); $('vCode').setAttribute('aria-pressed', v === 'code');
-  $('hosts').style.display = $('nav').style.display = $('cm').style.display = v === 'loader' ? '' : 'none';
-  setSw(v === 'code' ? swOn.code : hostSw());
+  for (const x of ['loader','load','code']) $(x).classList.toggle('show', x === v);
+  [['vLoader','loader'],['vLoad','load'],['vCode','code']].forEach(([b,x]) => $(b).setAttribute('aria-pressed', x === v));
+  if (v !== 'loader') $('slot-'+v).appendChild($('progIn'));
+  $('progIn').hidden = v === 'loader';
+  $('hosts').style.display = v === 'code' ? 'none' : '';
+  $('nav').style.display = $('cm').style.display = v === 'loader' ? '' : 'none';
+  $('toggles').style.display = $('stepper').style.display = v === 'load' ? 'none' : '';
+  if (v !== 'load') setSw(v === 'code' ? swCode : hostSw());
   showMark(false);
 }
+const ANCHORS = ['keyin','bootstrap','stage2'];
 function route(){
-  const v = location.hash === '#code' ? 'code' : 'loader';
-  if (v !== view || !$(v).classList.contains('show')) setView(v);
+  const hsh = location.hash.slice(1);
+  const v = hsh === 'code' ? 'code' : hsh === 'load' ? 'load' : 'loader';
+  if (v !== view) setView(v);
+  if (ANCHORS.includes(hsh)) { const el = $(hsh); if (el) el.scrollIntoView(); }
 }
 $('vLoader').onclick = () => { history.replaceState(null, '', location.pathname + location.search); route(); scrollTo(0,0); };
+$('vLoad').onclick = () => { location.hash = 'load'; };
 $('vCode').onclick = () => { location.hash = 'code'; };
 addEventListener('hashchange', route);
 $('hosts').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  host = b.dataset.h; store.set('cl-host', host); marks.loader = -1; renderLoader(); setSw(hostSw()); showMark(false);
+  host = b.dataset.h; store.set('cl-host', host); marks.loader = -1; renderHosts(); renderLoader(); renderPlan();
+  if (view === 'loader') setSw(hostSw());
 });
 document.addEventListener('click', e => {
   const k = e.target.closest('.k'); if (!k) return;
@@ -288,7 +562,7 @@ document.addEventListener('click', e => {
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
 document.addEventListener('keydown', e => {
-  if (e.target.closest('textarea,input') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (view === 'load' || e.target.closest('textarea,input,select,summary') || e.altKey || e.ctrlKey || e.metaKey) return;
   if (['ArrowRight',' ','n'].includes(e.key)) { e.preventDefault(); move(1); }
   else if (['ArrowLeft','p'].includes(e.key)) { e.preventDefault(); move(-1); }
 });
@@ -302,8 +576,10 @@ cmb.onclick = () => setCm(cmb.getAttribute('aria-pressed') !== 'true');
 
 $('src').value = store.get('cl-src', '');
 $('org').value = store.get('cl-org', '0000');
+loadOpts();
 setCm(store.get('cl-cm','1') === '1');
-size(); renderLoader(); renderCode(); view = ''; route();
+setBusy(false); setConn('Not connected.');
+size(); renderHosts(); renderLoader(); renderProgram(); route();
 }
 </script>
 </body>

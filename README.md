@@ -26,6 +26,9 @@ Other machines need a profile in `hosts/` (a short JSON file), or command-line o
 | PE Elf | Untested on real hardware; simulator only. |
 | Membership Card | Untested on real hardware; simulator only. |
 
+Loading and flashing from the web page (below) are tested against the
+command-line tool and against fake hardware, but not yet on a real Arduino.
+
 ## How it works
 
 ```
@@ -89,18 +92,33 @@ bin/cosmac-load plan --host pe-elf examples/qblink.hex
 bin/cosmac-load sim  --host pe-elf examples/qblink.hex --run 0
 ```
 
-### Key-in page
+### From the browser, with no command line
 
 [jhitesma.github.io/cosmac-loader](https://jhitesma.github.io/cosmac-loader/)
-shows the bootstrap for each host in large print, readable from a few feet
-away while you key it in. It also shows the switch patterns, the steps, and
-both loader listings. Under *Your program* it does the same for any code: paste or
-type hex, or open an Intel HEX file, a binary or a `rom.json`. Each byte gets
-a cell with its address, and ◀ ▶ or the arrow keys keep your place. Files
-never leave the browser.
+does what `send` does, through Web Serial. That needs Chrome, Edge or Opera on
+a desktop computer; other browsers get the key-in views only.
 
-`make site` builds it into `build/site/` from `loader/*.asm` and `site/`;
-the Pages workflow publishes it from `main`.
+- **Bootstrap** shows the bootstrap for each host in large print, readable
+  from a few feet away, with switch patterns, the steps, and both loader
+  listings.
+- **Load** takes a program (paste hex, or open Intel HEX, a binary or a
+  `rom.json`) and the same options as the CLI (run address, resident, slow,
+  RAM top, stage 2 address, clock, EF lines). Connect to the bridge Arduino,
+  key in the bootstrap it shows, and press Send. With Q wired to D4 it reports
+  the checksum result.
+- **Flash the bridge firmware**, under Load, writes the prebuilt firmware to
+  an Uno or Nano (new or old bootloader) and checks it. Use the Arduino IDE
+  or `make upload` for other boards.
+- **Your program** shows any program as large cells with addresses, to key
+  in by hand.
+
+Each byte's cell can be tapped, or ◀ ▶ and the arrow keys move a marker, to
+keep your place. Files never leave the browser.
+
+`make site` builds the page into `build/site/` from `loader/*.asm`, `site/`
+and (with arduino-cli) the firmware; `python3 -m http.server -d build/site`
+serves it at localhost, where Web Serial works too. The Pages workflow
+publishes it from `main`.
 
 ### Without a PC
 
@@ -212,8 +230,10 @@ firmware/         cosmac_loader/ Arduino bridge (wire.h is the bit timing)
 tests/            pytest; fw_wire_test.cpp checks the firmware's timing
                   against the waveform the simulator uses
 examples/         qblink.asm: a Q blinker that fits a 256-byte Elf
-site/             the key-in page (index.html) and its readers (program.js);
-                  cosmac_loader/site.py fills in the loader listings
+site/             the web page: index.html, program.js (readers), loader.js
+                  (the send path and the bridge, over Web Serial), stk500.js
+                  (flashes the firmware); cosmac_loader/site.py fills in the
+                  listings and byte templates
 docs/PROTOCOL.md  wire, record and bridge protocols
 ```
 

@@ -4,7 +4,7 @@ LOAD := $(PY) bin/cosmac-load
 FQBN ?= arduino:avr:nano
 PORT ?=
 
-.PHONY: all test examples fw upload demo site tools clean
+.PHONY: all test examples fw fw-hex upload demo site tools clean
 all: test fw
 
 # Simulator, loader, image and firmware-timing tests (no hardware needed)
@@ -29,9 +29,20 @@ demo: examples
 	for h in pe-elf avi-elf-ii membership-card; do \
 	  $(LOAD) sim --host $$h examples/qblink.hex --run 0 || exit 1; done
 
-# The key-in page (GitHub Pages) into build/site; open build/site/index.html
+# The page (GitHub Pages) into build/site; serve it with
+#   python3 -m http.server -d build/site   (Web Serial needs http://localhost or https)
+# With arduino-cli it embeds the bridge firmware so the page can flash an Uno or Nano.
+FW_HEX := build/fw/cosmac_loader.ino.hex
 site:
-	$(PY) -m cosmac_loader.site build/site
+	@if command -v arduino-cli >/dev/null; then $(MAKE) --no-print-directory fw-hex; \
+	  else echo "no arduino-cli: building the page without firmware to flash"; fi
+	$(PY) -m cosmac_loader.site build/site $$(test -f $(FW_HEX) && echo $(FW_HEX))
+
+# The bridge for the ATmega328P (Uno, Nano: the same image), without payload.h
+fw-hex:
+	@test ! -f firmware/cosmac_loader/payload.h || \
+	  (echo "firmware/cosmac_loader/payload.h exists (from cosmac-load sketch): move it away first" && false)
+	arduino-cli compile --fqbn arduino:avr:uno --output-dir build/fw firmware/cosmac_loader
 
 tools:
 	@echo "python3:     $$($(PY) --version 2>&1)"

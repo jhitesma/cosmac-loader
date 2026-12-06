@@ -21,9 +21,9 @@ repos are cosmac-color-life (LIFE ROMs, `rom.json`) and its cosmac-vdp card.
 - `make demo` loads the example in the simulator for every host.
 - `make fw` builds the firmware with arduino-cli (`FQBN=`).
   `make upload PORT=` flashes it.
-- `make site` builds the key-in page (GitHub Pages) into `build/site`
-  from `site/` and the loader sources; `tests/test_site.py` checks its bytes
-  against `keyin` and runs `site/program.js`'s tests under Node.
+- `make site` builds the web page (GitHub Pages) into `build/site` from
+  `site/`, the loader sources and (with arduino-cli) the firmware.
+  `tests/test_site.py` checks it against the tool and runs the Node tests.
 - `make tools` prints toolchain versions. Tools found missing go into
   `.devcontainer/`, not just installed by hand.
 
@@ -39,6 +39,10 @@ repos are cosmac-color-life (LIFE ROMs, `rom.json`) and its cosmac-vdp card.
   checks that.
 - Timing defaults (`PHASE_INSTR`, `GAP_INSTR`, `SETTLE_INSTR` in
   `core.py`) keep a 2× margin. `test_timing.py` must pass at half of them.
+- `site/loader.js` is a port of the send path (`core.records`, timing,
+  stage-2 placement, `link.Bridge`, `cli.cmd_send`). Change both together;
+  `test_site.py` compares them byte for byte. The page takes the bootstrap
+  and stage 2 as byte templates made from `loader/*.asm` at build time.
 - Changing the record format or the bridge commands means bumping
   `PROTOCOL` in both `link.py` and the sketch, and updating
   `docs/PROTOCOL.md`.
