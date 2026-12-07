@@ -26,8 +26,9 @@ Other machines need a profile in `hosts/` (a short JSON file), or command-line o
 | PE Elf | Untested on real hardware; simulator only. |
 | Membership Card | Untested on real hardware; simulator only. |
 
-Loading and flashing from the web page (below) are tested against the
-command-line tool and against fake hardware, but not yet on a real Arduino.
+Loading from the web page (below) works on the AVI ELF II with the same Uno
+(confirmed 2026-12-07). Flashing the firmware from the page is tested only
+against a fake bootloader so far.
 
 ## How it works
 
