@@ -6,12 +6,14 @@ Commands (one byte, then arguments; every command answers 'K' when done):
   D n b0..b(n-1)     send n bytes (1-64) on the wire
   W ms_lo ms_hi      wait, lines idle
   Q                  answers '0' or '1': the level on the Q-sense pin
+The sketch also answers E to a bad D, and has G (send the built-in
+payload.h); the tool uses neither: see docs/PROTOCOL.md.
 """
 import struct
 import time
 
 PROTOCOL = 1
-CHUNK = 64
+CHUNK = 64          # the most one D command carries: the sketch's buffer
 
 
 class Bridge:
@@ -51,6 +53,7 @@ class Bridge:
         for off in range(0, len(data), CHUNK):
             chunk = data[off:off + CHUNK]
             self.s.write(b'D' + bytes([len(chunk)]) + chunk)
+            # K comes only once the chunk is on the wire: allow for that time
             self._ok(len(chunk) * tm.byte_us() / 1e6 + 2)
             if progress:
                 progress(off + len(chunk), len(data))

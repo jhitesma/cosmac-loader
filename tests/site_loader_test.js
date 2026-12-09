@@ -118,11 +118,38 @@ test('bridge: Q tells checksum results apart', async () => {
   assert.match((await run(() => 1))[1], /Q on = every checksum matched/);   // not wired: always 1
 });
 
+test('a slow clock watches Q long enough to see a blink', async () => {
+  const prep = LD.prepare({ host: 'avi-elf-ii', segs: [{ addr: 0, bytes: [1] }], clockHz: 1000000 });
+  assert.ok(prep.qWatchS > 2 * W.instr.blink * 16 / 1e6 - 0.01);
+  // Q toggles every 3.15 s at 1 MHz: on for the first 13 samples (3.25 s), then off.
+  const br = new L.Bridge(new FakeBridge({ q: n => n > 0 && n <= 13 }), W); await br.open(0);
+  assert.equal(await L.sendLoad(br, prep, { pollMs: 0 }, quiet, quiet), 'checksum');
+});
+
 test('loader errors read like the CLI', () => {
   assert.throws(() => LD.prepare({ host: 'pe-elf', segs: [{ addr: 0x80, bytes: new Array(32).fill(0) }] }), /overlaps stage 2 at 008F-00FF/);
   assert.throws(() => LD.prepare({ host: 'pe-elf', segs: [{ addr: 0x200, bytes: [1] }] }), /0200-0200 is outside pe-elf RAM \(0000-00FF\); try --ram-top/);
   assert.throws(() => LD.prepare({ host: 'avi-elf-ii', segs: [] }), /nothing to load/);
   assert.throws(() => LD.keyin({ host: 'avi-elf-ii', clockEf: 3, dataEf: 3 }), /two different EF lines/);
+});
+
+test('listings take their bytes from the filled image and name the lines in use', () => {
+  const k = LD.keyin({ host: 'avi-elf-ii', clockEf: 1, dataEf: 4 });
+  const boot = LD.listing('bootstrap', k.h, k.boot, 0);
+  assert.equal(boot.map(r => r[1].replace(/ /g, '')).join(''), Buffer.from(k.boot).toString('hex').toUpperCase());
+  const s2 = LD.listing('stage2', k.h, k.s2, k.org);
+  assert.equal(s2.find(r => r[1]).at(0), k.org.toString(16).toUpperCase().padStart(4, '0'));
+  assert.match(boot.find(r => r[2].startsWith('BIT:'))[2], /^BIT:\s+B1 BIT$/);
+  const dat = boot.find(r => /^\s+BN4 ZERO/.test(r[2]))[2];
+  assert.equal(dat.indexOf(';'), W.listings.bootstrap.find(r => r[2].includes('BN@DAT@'))[2].indexOf(';'), 'comments stay in their column');
+  assert.ok(boot.some(r => r[2].includes('@CLK@ EF line used as the clock')), 'header comments keep the names');
+});
+
+test('wiring follows the chosen lines', () => {
+  const h = LD.host('avi-elf-ii', { clockEf: 1, dataEf: 3 });
+  assert.ok(h.wiring.some(w => w.includes('pin 24 (/EF1)  clock')));
+  assert.ok(h.notes.some(n => n.startsWith('/EF1 and /EF3 must be free')));
+  assert.ok(W.hosts['avi-elf-ii'].wiring.some(w => w.includes('@CLK@')), 'the profile itself is untouched');
 });
 
 const fw = P.parseIhex(':100000000C9434000C943E000C943E000C943E0082\n:0200100011FFDE\n:00000001FF\n');
@@ -166,7 +193,7 @@ async function check(cases) {
       const br = new L.Bridge(new FakeBridge(), W); await br.open(0);
       await L.sendLoad(br, prep, { resident: c.resident, pollMs: 0 }, quiet, quiet);
       const hex = a => Buffer.from(a).toString('hex');
-      out.push({ org: prep.org, s2: hex(prep.s2), boot: hex(prep.boot), recs: hex(prep.recs),
+      out.push({ wiring: prep.h.wiring, notes: prep.h.notes, org: prep.org, s2: hex(prep.s2), boot: hex(prep.boot), recs: hex(prep.recs),
                  tm: [prep.tm.phase_us, prep.tm.gap_us, prep.tm.settle_us], wire: hex(br.p.wire),
                  timings: br.p.timings, waits: br.p.waits });
     } catch (e) {

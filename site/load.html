@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Load with an Arduino · COSMAC Loader</title>
+<meta name="description" content="Load a program into a COSMAC 1802 through an Arduino on two /EF lines, from the browser over Web Serial.">
+<script>try{const t=localStorage.getItem('cl-theme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Archivo:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="load">
+<header class="top">
+  <a class="brand" href="./">COSMAC Loader</a>
+  <nav class="pages" aria-label="Pages"><a href="program.html" data-page="program">Key in a program</a><a href="load.html" data-page="load">Load with an Arduino</a><a href="bootstrap.html" data-page="bootstrap">Bootstrap &amp; wiring</a></nav>
+  <button id="theme" title="Solarized light, dark, or as your system is set">Theme: auto</button>
+</header>
+<div class="bar" role="toolbar" aria-label="Page controls">
+  <div class="grp" id="hosts"><span>Host</span></div>
+</div>
+<div class="wrap">
+<section class="band">
+  <h1>Load a program through the Arduino</h1>
+  <p class="sub">What <code>cosmac-load send</code> does, from this page: plug the bridge Arduino into this computer, wire it to the 1802 (<a href="bootstrap.html#wiring">wiring</a>), and go.</p>
+  <p class="note" id="noserial" hidden>Loading needs Web Serial, which Chrome, Edge and Opera have on desktop computers. This browser doesn't, but the <a href="program.html">key-in page</a> and the <a href="bootstrap.html">bootstrap</a> work here.</p>
+
+  <div class="stepc"><span class="n">1</span><div>
+    <h2>Program</h2>
+    
+      <div class="in">
+        <div>
+          <label for="src">Program</label>
+          <textarea id="src" spellcheck="false" autocomplete="off" placeholder="7B 7A 30 00     ; one byte after another&#10;0100: F8 10 B1  ; an address with a colon starts a new place&#10;; or open a .hex, .bin or rom.json file"></textarea>
+        </div>
+        <div class="side">
+          <div><label for="org">Start address</label><br><input id="org" type="text" value="0000" maxlength="4" aria-describedby="orgh"></div>
+          <p class="hint" id="orgh" style="margin:0">For bytes before any address, and for binary files.</p>
+          <label class="btn">Open file…<input id="file" type="file" accept=".hex,.ihx,.ihex,.bin,.rom,.img,.json,.txt"></label>
+          <button id="clear">Clear</button>
+        </div>
+      </div>
+      <p class="hint">Intel HEX (lines starting with <code>:</code>), bytes as <code>F8 7F</code>, <code>F87F</code>, <code>0xF8,$7F</code>, and the output of <code>cosmac-load keyin</code> all work. Text after <code>;</code> or <code>//</code> is ignored. A binary file loads at the start address; a cosmac-color-life <code>rom.json</code> at 0000. Files never leave your browser.</p>
+      <ul class="err" id="errs"></ul>
+      <p class="sum" id="sum"></p>
+
+  </div></div>
+
+  <div class="stepc"><span class="n">2</span><div>
+    <h2>Options</h2>
+    <div class="opts">
+      <label>Run at <input id="oRun" type="text" maxlength="4" placeholder="none" aria-describedby="oRunH"></label>
+      <label><input id="oRes" type="checkbox"> Stage 2 is resident</label>
+      <label>Clock /EF <select class="efC"></select></label>
+      <label>Data /EF <select class="efD"></select></label>
+      <label>Speed <select id="oSlow"><option value="1">normal</option><option value="1.5">slow ×1.5</option><option value="2">slow ×2</option><option value="4">slow ×4</option></select></label>
+    </div>
+    <p class="hint" id="oRunH">Run at: start the program there once it is loaded, as from reset. Blank: stop with Q on when every checksum matched. Resident: stage 2 survived in battery-backed RAM, so you key in only 3 bytes. Clock and data /EF: the lines your bridge is wired to (<code>--clock-ef</code>, <code>--data-ef</code>), kept per host; see the <a href="bootstrap.html#wiring">wiring</a>.</p>
+    <details id="adv"><summary>Advanced: RAM, stage 2, CPU clock</summary>
+      <div class="opts">
+        <label>RAM top <input id="oRam" type="text" maxlength="4" placeholder="auto"></label>
+        <label>Stage 2 at <input id="oAt" type="text" maxlength="4" placeholder="auto"></label>
+        <label>Clock MHz <input id="oClk" type="text" maxlength="6" placeholder="auto" style="text-transform:none"></label>
+      </div>
+      <p class="hint">The same as <code>--ram-top</code>, <code>--stage2-at</code> and <code>--clock</code>. They change the bootstrap too, here and on the Bootstrap page.</p>
+    </details>
+    <ul class="err" id="planErr"></ul>
+    <p class="plan" id="plan"></p>
+  </div></div>
+
+  <div class="stepc"><span class="n">3</span><div>
+    <h2>Arduino</h2>
+    <p class="hint" style="margin-top:0" id="connW"></p>
+    <p class="status" id="conn">Not connected.</p>
+    <div class="row"><button id="bConnect">Connect…</button><button id="bPort" hidden>Use another port…</button></div>
+    <details id="flashBox"><summary>Flash the bridge firmware</summary>
+      <p class="hint" id="fwInfo"></p>
+      <div class="row">
+        <label>Board <select id="fBoard"><option value="uno">Uno</option><option value="nano">Nano</option><option value="nanoold">Nano (old bootloader)</option></select></label>
+        <button id="bFlash">Flash firmware</button>
+      </div>
+      <p class="hint">Only for the Uno and Nano (ATmega328P). For a Leonardo or Pro Mini, use the Arduino IDE or <code>make upload</code>. Clone Nanos sold since 2018 mostly have the new bootloader; if one doesn't answer, try the other.</p>
+    </details>
+  </div></div>
+
+  <div class="stepc"><span class="n">4</span><div>
+    <h2>Key in the bootstrap</h2>
+    <p class="hint" style="margin-top:0" id="bootH"></p>
+    <div class="boot" id="bootTxt"></div>
+    <ol class="steps" id="lsteps"></ol>
+  </div></div>
+
+  <div class="stepc"><span class="n">5</span><div>
+    <h2>Send</h2>
+    <button class="go" id="bSend">Send to the 1802</button>
+    <progress id="prog" max="1" value="0" hidden></progress><span class="plab" id="plab"></span>
+    <ul class="log" id="log" aria-live="polite"></ul>
+  </div></div>
+</section>
+<footer class="band">From <a href="https://github.com/jhitesma/cosmac-loader">cosmac-loader</a> on GitHub. The bootstrap, stage 2 and records are built by the same rules as the <code>cosmac-load</code> command-line tool, and its tests check them byte for byte.</footer>
+</div>
+<script src="data.js"></script>
+<script src="program.js"></script>
+<script src="loader.js"></script>
+<script src="stk500.js"></script>
+<script src="readback.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

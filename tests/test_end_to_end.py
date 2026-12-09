@@ -72,3 +72,16 @@ def test_stage2_placed_by_hand():
     h = core.load_host('avi-elf-ii')
     r = simulate(h, [(0, bytes(300))], stage2_at=0x4000)
     assert r.ok and r.stage2_at == 0x4000
+
+
+def test_blink_interval_is_what_the_tools_allow_for():
+    """cli and the page watch Q for core.q_watch_s, which assumes BLINK_INSTR."""
+    h = core.load_host('avi-elf-ii')
+    r = simulate(h, [(0x100, bytes(range(40)))], corrupt=5)
+    ts = [t for t, _ in r.cpu.q_log if t >= r.t_send_end_us]
+    gaps = [b - a for a, b in zip(ts, ts[1:])][1:]      # the first starts from wherever R4 was
+    instr_us = 16e6 / h.clock_hz
+    assert len(gaps) >= 2
+    for g in gaps:
+        assert abs(g - core.BLINK_INSTR * instr_us) < 4 * instr_us
+    assert core.q_watch_s(h) > 1.5 * core.BLINK_INSTR * instr_us / 1e6

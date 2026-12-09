@@ -8,15 +8,29 @@
   "data_ef": 3,
   "q_led": true,
   "wiring": [
-    "Arduino D2 -> 1k -> 1802 pin 23 (/EF2)  clock",
-    "Arduino D3 -> 1k -> 1802 pin 22 (/EF3)  data",
+    "Arduino D2 -> 1k -> 1802 pin @CLKPIN@ (/EF@CLK@)  clock",
+    "Arduino D3 -> 1k -> 1802 pin @DATPIN@ (/EF@DAT@)  data",
     "Arduino GND -> Elf ground",
     "optional: 1802 pin 4 (Q) -> Arduino D4, so the tool can read the result"
   ],
-  "keyin": [
-    "LOAD on, RUN off (load mode; memory protect off).",
-    "For each byte: set the eight data switches (up = 1, bit 7 on the left), press INPUT.",
-    "LOAD off, then RUN on. The bootstrap now waits for the Arduino."
+  "input_key": "INPUT",
+  "protect_on": "set MP on",
+  "protect_off": "set MP off",
+  "load": [
+    "Set RUN off and LOAD off: that resets the Elf, at address 0000. Then set LOAD on.",
+    "Make sure MP (memory protect) is off. While it is on, INPUT only shows what is already in memory."
+  ],
+  "enter": [
+    "For each byte: set the eight data switches (up = 1, bit 7 on the left), press INPUT."
+  ],
+  "run": [
+    "Set LOAD off, which resets to 0000, then set RUN on."
+  ],
+  "fix": [
+    "Set LOAD off to go back to 0000, set MP on, then set LOAD on again.",
+    "Press INPUT once for each byte before the wrong one. With MP on, each press shows a byte and moves on without changing it.",
+    "Set MP off, set the correct byte on the switches and press INPUT.",
+    "Carry on keying in from there, or set MP on again and keep pressing INPUT to check the rest."
   ],
   "notes": [
     "The base Elf has 256 bytes: stage 2 takes the top of page 0, so programs must end below it (`cosmac-load plan` shows the limit). Pass --ram-top if yours is expanded.",

@@ -38,7 +38,8 @@ site:
 	  else echo "no arduino-cli: building the page without firmware to flash"; fi
 	$(PY) -m cosmac_loader.site build/site $$(test -f $(FW_HEX) && echo $(FW_HEX))
 
-# The bridge for the ATmega328P (Uno, Nano: the same image), without payload.h
+# The bridge the page flashes: one image serves the ATmega328P (Uno, Nano),
+# and a payload.h would turn it into a one-program loader
 fw-hex:
 	@test ! -f firmware/cosmac_loader/payload.h || \
 	  (echo "firmware/cosmac_loader/payload.h exists (from cosmac-load sketch): move it away first" && false)

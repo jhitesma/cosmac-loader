@@ -64,6 +64,7 @@ def assemble(src):
                 for t in op.split(','):
                     bytes_.append(ev(t) & 0xFF if pas == 2 else 0)
             else:
+                # pass 1 only needs sizes: unresolved forward references are 0
                 def val(e):
                     if pas == 1:
                         try: return ev(e)
@@ -79,6 +80,8 @@ def assemble(src):
                 elif mn == 'INP': bytes_ = [0x68 | val(op)]
                 elif mn in SBR:
                     t = val(op)
+                    # the 1802 takes the page from the operand byte's address, so a
+                    # branch in a page's last byte lands in the next page
                     if pas == 2 and ((pc + 1) >> 8) != (t >> 8):
                         raise ValueError(f'line {n}: short branch {mn} {op} from {pc:04X} to {t:04X} crosses page')
                     bytes_ = [SBR[mn], t & 0xFF]

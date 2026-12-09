@@ -18,6 +18,13 @@ free `/EF` inputs on the 1802.
 Other machines need a profile in `hosts/` (a short JSON file), or command-line overrides
 (`--clock`, `--ram-top`, `--clock-ef`, `--data-ef`).
 
+The lines are only defaults. Any two different `/EF` lines work, so a
+bridge that has to use others (say, a card on the ELF II bus that reaches
+/EF1 and /EF3) just needs `--clock-ef 1 --data-ef 3`, or the same choice
+on the web page. The bootstrap, stage 2 and the printed wiring all follow
+the choice. In a profile's `wiring` and `notes`, `@CLK@`/`@DAT@` and
+`@CLKPIN@`/`@DATPIN@` stand for the chosen lines and their 1802 pins.
+
 ## Hardware status
 
 | Host | Status |
@@ -97,24 +104,38 @@ bin/cosmac-load sim  --host pe-elf examples/qblink.hex --run 0
 
 [jhitesma.github.io/cosmac-loader](https://jhitesma.github.io/cosmac-loader/)
 does what `send` does, through Web Serial. That needs Chrome, Edge or Opera on
-a desktop computer; other browsers get the key-in views only.
+a desktop computer; other browsers get the key-in pages only.
 
-- **Bootstrap** shows the bootstrap for each host in large print, readable
-  from a few feet away, with switch patterns, the steps, and both loader
-  listings.
-- **Load** takes a program (paste hex, or open Intel HEX, a binary or a
-  `rom.json`) and the same options as the CLI (run address, resident, slow,
-  RAM top, stage 2 address, clock, EF lines). Connect to the bridge Arduino,
-  key in the bootstrap it shows, and press Send. With Q wired to D4 it reports
-  the checksum result.
-- **Flash the bridge firmware**, under Load, writes the prebuilt firmware to
-  an Uno or Nano (new or old bootloader) and checks it. Use the Arduino IDE
-  or `make upload` for other boards.
-- **Your program** shows any program as large cells with addresses, to key
-  in by hand.
+- **The landing page** says what the project is and links to the rest, with
+  an overview of how it works for someone new to it.
+- **Key in a program** shows any program (paste hex, or open Intel HEX, a
+  binary or a `rom.json`) as large cells with addresses and switch patterns,
+  to key in by hand. It needs no loader hardware at all.
+- **Load with an Arduino** takes a program and the same options as the CLI
+  (run address, resident, slow, EF lines, RAM top, stage 2 address, clock).
+  Connect to the bridge Arduino, key in the bootstrap it shows, and press
+  Send. With Q wired to D4 it reports the checksum result. Under it,
+  **Flash the bridge firmware** writes the prebuilt firmware to an Uno or
+  Nano (new or old bootloader) and checks it; use the Arduino IDE or
+  `make upload` for other boards.
+- **Bootstrap & wiring** shows the bootstrap for each host in large print,
+  readable from a few feet away, with switch patterns, the steps, the wiring
+  (a diagram for the chosen lines), and both loader listings. The clock and
+  data `/EF` lines are chosen here or on the Load page, per host, and change
+  everything shown.
 
-Each byte's cell can be tapped, or ◀ ▶ and the arrow keys move a marker, to
-keep your place. Files never leave the browser.
+The colours are Solarized, light or dark (following the system, or the
+Theme button).
+
+On both key-in pages, press Space after keying in each byte: it is marked
+done and the next one is ringed, so you keep your place (← steps back, and
+a byte can be tapped to jump to it). **Read back** (or the R key), on the Bootstrap and Key in a
+program pages, says each byte aloud from the ringed one on ("address, zero,
+zero, one, ay … eff, eight"), moving the ring as it goes, with a pause you
+choose between bytes, so you can step through memory on the machine and
+check it by ear. Addresses can be left out (they are then said only at the
+start and where they jump), and letters can be phonetic (Alfa, Bravo …).
+Files never leave the browser.
 
 `make site` builds the page into `build/site/` from `loader/*.asm`, `site/`
 and (with arduino-cli) the firmware; `python3 -m http.server -d build/site`
@@ -231,10 +252,12 @@ firmware/         cosmac_loader/ Arduino bridge (wire.h is the bit timing)
 tests/            pytest; fw_wire_test.cpp checks the firmware's timing
                   against the waveform the simulator uses
 examples/         qblink.asm: a Q blinker that fits a 256-byte Elf
-site/             the web page: index.html, program.js (readers), loader.js
+site/             the web pages (index, program, load, bootstrap .html, one
+                  style.css and app.js), program.js (readers), loader.js
                   (the send path and the bridge, over Web Serial), stk500.js
-                  (flashes the firmware); cosmac_loader/site.py fills in the
-                  listings and byte templates
+                  (flashes the firmware), readback.js (speaks the bytes);
+                  cosmac_loader/site.py writes data.js: the listings and byte
+                  templates
 docs/PROTOCOL.md  wire, record and bridge protocols
 ```
 

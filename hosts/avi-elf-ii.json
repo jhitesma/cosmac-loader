@@ -8,19 +8,33 @@
   "data_ef": 3,
   "q_led": true,
   "wiring": [
-    "Arduino D2 -> 1k -> 1802 pin 23 (/EF2)  clock",
-    "Arduino D3 -> 1k -> 1802 pin 22 (/EF3)  data",
+    "Arduino D2 -> 1k -> 1802 pin @CLKPIN@ (/EF@CLK@)  clock",
+    "Arduino D3 -> 1k -> 1802 pin @DATPIN@ (/EF@DAT@)  data",
     "Arduino GND -> ELF II ground",
     "optional: 1802 pin 4 (Q) -> Arduino D4, so the tool can read the result"
   ],
-  "keyin": [
-    "RESET, then LOAD.",
-    "For each byte: type the two hex digits, press INPUT.",
-    "RESET, then RUN. The bootstrap now waits for the Arduino."
+  "input_key": "I",
+  "protect_on": "set MEMORY PROTECT up",
+  "protect_off": "set MEMORY PROTECT down",
+  "load": [
+    "Set RUN, LOAD and MEMORY PROTECT all down. That is the reset state, at address 0000.",
+    "Set LOAD up. MEMORY PROTECT stays down: while it is up, the I key only shows what is already in memory."
+  ],
+  "enter": [
+    "For each byte: type the two hex digits on the keypad, then press I (input)."
+  ],
+  "run": [
+    "Set LOAD down, which resets to 0000, then set RUN up. Set RUN down to stop."
+  ],
+  "fix": [
+    "Set LOAD down to go back to 0000, set MEMORY PROTECT up, then set LOAD up again.",
+    "Press I once for each byte before the wrong one. With MEMORY PROTECT up, each press shows a byte and moves on without changing it.",
+    "Set MEMORY PROTECT down, type the correct byte and press I.",
+    "Carry on keying in from there, or set MEMORY PROTECT up again and keep pressing I to check the rest."
   ],
   "notes": [
     "RAM jumpers: 32 KB puts stage 2 at 7F.. (out of the way of most programs). Pass --ram-top for a smaller setting.",
-    "/EF2 and /EF3 must be free: nothing else (Hyperboard, cassette card) may drive them while loading.",
+    "/EF@CLK@ and /EF@DAT@ must be free: nothing else (Hyperboard, cassette card) may drive them while loading.",
     "With the battery backup fitted, stage 2 stays resident: see --resident."
   ]
 }

@@ -1,0 +1,141 @@
+
+/* VOICE: a bench reference read from across the room: plain, calm, very large.
+   IDEA: the ELF II's hex LED readout beside a printed assembler listing.
+   PICTURE: the bytes to key in as big red cells, the next one ringed.
+   COLOUR: Solarized (ethanschoonover.com/solarized), light and dark.  Body
+     text uses base02/base2 rather than Solarized's softer base00/base0
+     (4.1:1): this page is read from a few feet away.  Secondary text uses
+     base01/base1, accents the standard Solarized hues.
+   TYPE: Archivo titles, IBM Plex Mono code.
+   LAYOUT: a landing page, then one page each for keying in a program,
+     loading over the Arduino, and the bootstrap with its wiring. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fdf6e3,#002b36);--panel:light-dark(#eee8d5,#073642);--ink:light-dark(#073642,#eee8d5);
+  --dim:light-dark(#586e75,#93a1a1);--led:#dc322f;--ledbg:light-dark(#eee8d5,#002b36);
+  --lab:#268bd2;--rule:light-dark(#93a1a1,#586e75);--bad:#dc322f;--good:#859900;--onled:#fdf6e3;
+  --fs:30px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:150px}
+a{color:var(--lab)}
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:2px solid var(--rule);
+  display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px max(3vw,12px)}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{color:var(--dim);font-size:15px;margin-inline-end:4px}
+button,.btn{font:600 17px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--rule);
+  background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--led);border-color:var(--led);color:var(--onled);font-size:20px;min-height:54px;padding:0 28px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-within,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+.where{font:700 20px 'IBM Plex Mono',monospace;color:var(--led);white-space:nowrap}
+.nav{display:flex;gap:6px;flex-wrap:wrap}.nav a{font-weight:600;padding:8px 6px}
+.bar:empty,.bar:not(:has(.grp)){display:none}
+.band{padding:clamp(20px,3vw,44px) max(3vw,12px)}
+h1{font:800 clamp(32px,5vw,52px)/1.05 Archivo,sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:800 clamp(30px,4vw,44px)/1.05 Archivo,sans-serif;margin:0 0 6px}
+h3{font:700 calc(var(--fs)*.8)/1.2 'IBM Plex Mono',monospace;margin:28px 0 10px;color:var(--dim)}
+.sub{color:var(--dim);font-size:clamp(17px,2vw,22px);margin:0 0 20px;max-width:62ch}
+.steps{font-size:clamp(18px,2.2vw,24px);margin:0 0 22px;padding-inline-start:1.4em;max-width:62ch}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--fs)*4.2),1fr));gap:10px}
+.sw .keys{grid-template-columns:repeat(auto-fill,minmax(calc(var(--fs)*5.6),1fr))}
+.k{background:var(--ledbg);border-radius:10px;padding:8px 10px 10px;border:3px solid var(--panel);cursor:pointer}
+.k b{display:block;font:600 calc(var(--fs)*.55)/1 'IBM Plex Mono',monospace;color:var(--dim)}
+.k i{display:block;font:700 calc(var(--fs)*1.9)/1.1 'IBM Plex Mono',monospace;font-style:normal;color:var(--led);letter-spacing:.04em}
+.k u{display:none;font:600 calc(var(--fs)*.75)/1.2 'IBM Plex Mono',monospace;text-decoration:none;color:var(--ink);white-space:nowrap}
+.sw .k u{display:block}
+.k.on{border-color:var(--led);box-shadow:0 0 0 4px var(--panel)}
+.k.done i{opacity:.45}
+.hint{color:var(--dim);font-size:16px;margin-top:12px;max-width:70ch}
+/* The listings are read up close, unlike the key-in cells, so they keep a
+   normal size whatever A+/A- says, and never wrap: a wrapped comment lands
+   under the wrong instruction. */
+.lst{font:400 clamp(15px,1.4vw,18px)/1.5 'IBM Plex Mono',monospace;overflow-x:auto;padding-bottom:8px}
+.ln{display:grid;grid-template-columns:5ch 9ch auto;column-gap:1.2ch;padding:1px 0;width:max-content;min-width:100%}
+.ln:nth-child(even of .code){background:var(--panel)}
+.ad{color:var(--dim)}.by{color:var(--led);font-weight:700}
+.src{white-space:pre}
+.lb{color:var(--lab);font-weight:700}.op{font-weight:700}.cm{color:var(--dim)}
+.blank{height:.6em}
+.ln.hdr .src{color:var(--dim)}
+body.nocm .cm,body.nocm .ln.hdr,body.nocm .ln.onlycm{display:none}
+.wrap{max-width:1600px;margin:0 auto}
+.in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,18rem);gap:16px 24px;align-items:start}
+textarea{width:100%;min-height:10em;font:400 18px/1.5 'IBM Plex Mono',monospace;padding:12px;border-radius:10px;
+  border:2px solid var(--rule);background:var(--panel);color:var(--ink);resize:vertical}
+textarea.drop{border-color:var(--led)}
+.side{display:grid;gap:12px}
+label{font-weight:600}
+input[type=text],select{font:600 20px 'IBM Plex Mono',monospace;min-height:44px;padding:0 8px;border-radius:8px;
+  border:2px solid var(--rule);background:var(--bg);color:var(--ink)}
+input[type=text]{width:6.5ch;text-transform:uppercase}
+input.bad{border-color:var(--bad)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--led);vertical-align:middle}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.sum{font:600 clamp(18px,2vw,22px) 'IBM Plex Mono',monospace;margin:18px 0 0}
+.err{color:var(--bad);font-weight:600;margin:10px 0 0;padding-inline-start:1.2em}
+.empty{color:var(--dim);font-size:20px;margin-top:20px}
+code{font-family:'IBM Plex Mono',monospace}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+footer{color:var(--dim);font-size:15px}
+/* load view */
+.stepc{border-top:2px solid var(--rule);padding:22px 0 8px;display:grid;grid-template-columns:3ch minmax(0,1fr);gap:0 14px}
+.stepc>.n{font:800 34px/1 Archivo,sans-serif;color:var(--led)}
+.stepc h2{font-size:clamp(24px,3vw,32px);margin-bottom:10px}
+.opts{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center}
+.opts label{display:inline-flex;gap:10px;align-items:center}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;color:var(--lab);min-height:44px;display:flex;align-items:center}
+details .opts{padding:10px 0}
+.plan{font:600 clamp(16px,1.8vw,19px)/1.5 'IBM Plex Mono',monospace;margin:14px 0 0;color:var(--dim)}
+.boot{font:700 calc(var(--fs)*1.25)/1.4 'IBM Plex Mono',monospace;color:var(--led);margin:6px 0 10px;overflow-x:auto}
+.boot span{color:var(--dim);font-weight:600;margin-inline-end:1.2ch}
+.status{font-weight:600;font-size:19px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+progress{width:min(100%,640px);height:22px;accent-color:var(--led);display:block;margin:14px 0 4px}
+.plab{font:600 16px 'IBM Plex Mono',monospace;color:var(--dim)}
+.log{list-style:none;padding:0;margin:12px 0 0;font-size:19px;font-weight:600;max-width:70ch}
+.log li{padding:4px 0}.log .ok{color:var(--good)}.log .bad{color:var(--bad)}.log .info{color:var(--ink)}
+.note{background:var(--panel);border-radius:10px;padding:14px 16px;font-size:18px;max-width:70ch}
+/* wiring and the overview */
+.efrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:0 0 18px;font-size:clamp(18px,2vw,22px)}
+.efrow label{display:inline-flex;gap:10px;align-items:center}
+.wd{width:100%;max-width:860px;height:auto;display:block;margin:8px 0 18px;color:var(--ink)}
+.wd text{font:600 17px 'IBM Plex Mono',monospace;fill:currentColor}
+.wd .t{font:800 19px Archivo,sans-serif}.wd .d{fill:var(--dim)}.wd .r{fill:var(--led)}
+.wd rect{fill:var(--panel);stroke:var(--rule);stroke-width:2}
+.wd path,.wd line{stroke:currentColor;stroke-width:3;fill:none}.wd .opt{stroke-dasharray:8 7;stroke:var(--dim)}
+.wl{font:600 clamp(17px,1.9vw,21px)/1.6 'IBM Plex Mono',monospace;padding-inline-start:1.2em;margin:0 0 12px}
+.prose{font-size:clamp(18px,1.9vw,21px);max-width:68ch}
+.prose h2{margin-top:36px}.prose li{margin:6px 0}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:18px 0;max-width:none}
+.flow div{background:var(--panel);border-radius:10px;padding:12px 16px;flex:1 1 13rem}
+.flow b{display:block;color:var(--led);font:800 20px Archivo,sans-serif}
+@media(max-width:700px){.in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ln{grid-template-columns:5ch minmax(0,1fr)}.ln .by{grid-column:2}.ln .src{grid-column:1/-1;padding-inline-start:2ch}.nav{display:none}.stepc{grid-template-columns:minmax(0,1fr)}}
+/* site header: the same on every page */
+.top{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:10px max(3vw,12px);border-bottom:2px solid var(--rule)}
+.brand{font:800 22px Archivo,sans-serif;color:var(--ink);text-decoration:none;margin-inline-end:auto}
+.pages{display:flex;flex-wrap:wrap;gap:4px 18px}.pages a{font-weight:600;padding:8px 2px;text-decoration:none}
+.pages a[aria-current=page]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--led)}
+#theme{min-height:38px;font-size:15px}
+/* landing */
+.hero{padding-bottom:8px}
+.hero h1{font-size:clamp(36px,6vw,64px);max-width:20ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:16px;margin:24px 0 8px}
+.card{display:flex;flex-direction:column;gap:8px;background:var(--panel);border-radius:14px;padding:20px 22px;color:var(--ink);text-decoration:none;border:3px solid transparent}
+.card:hover,.card:focus-visible{border-color:var(--led)}
+.card b{font:800 clamp(22px,2.4vw,28px)/1.15 Archivo,sans-serif}
+.card span{color:var(--dim);font-size:18px}
+.card em{font-style:normal;font-weight:700;color:var(--lab);margin-top:auto}
+.card.main{grid-column:1/-1;background:var(--ledbg);border-color:var(--led)}
+.card.main b{font-size:clamp(28px,3.4vw,40px)}
+.tip{background:var(--panel);border-radius:10px;padding:10px 14px;font-size:clamp(17px,1.9vw,20px);max-width:70ch;margin:0 0 16px}
+.tip kbd{font:700 0.9em 'IBM Plex Mono',monospace;border:2px solid var(--rule);border-radius:6px;padding:0 6px;background:var(--bg)}
+.photo{margin:20px 0 26px;max-width:900px}
+.photo img{width:100%;height:auto;display:block;border-radius:12px;border:2px solid var(--rule)}
+.photo figcaption{color:var(--dim);font-size:clamp(16px,1.7vw,18px);margin-top:8px;max-width:70ch}
+.ph{font-size:clamp(24px,3vw,32px);margin:30px 0 10px}
+.fixbox{background:var(--panel);border-radius:10px;padding:2px 16px 8px;max-width:74ch;margin:0 0 18px}
+.fixbox summary{font-size:clamp(18px,2vw,21px)}
+.fixbox .steps{font-size:clamp(17px,1.9vw,20px);margin-bottom:8px}

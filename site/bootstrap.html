@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bootstrap & wiring · COSMAC Loader</title>
+<meta name="description" content="The COSMAC Loader bootstrap to key in for your 1802 machine, the wiring for your /EF lines, and the loader listings.">
+<script>try{const t=localStorage.getItem('cl-theme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Archivo:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="bootstrap">
+<header class="top">
+  <a class="brand" href="./">COSMAC Loader</a>
+  <nav class="pages" aria-label="Pages"><a href="program.html" data-page="program">Key in a program</a><a href="load.html" data-page="load">Load with an Arduino</a><a href="bootstrap.html" data-page="bootstrap">Bootstrap &amp; wiring</a></nav>
+  <button id="theme" title="Solarized light, dark, or as your system is set">Theme: auto</button>
+</header>
+<div class="bar" role="toolbar" aria-label="Page controls">
+  <div class="grp" id="hosts"><span>Host</span></div>
+  <div class="grp"><span>Size</span><button id="dn" aria-label="Smaller text">A−</button><button id="up" aria-label="Larger text">A+</button></div>
+  <div class="grp" id="toggles"><button id="sw" aria-pressed="false">Switches</button><button id="cm" aria-pressed="true">Comments</button></div>
+  <div class="grp" id="stepper"><button id="prev" aria-label="Previous byte">◀</button><span class="where" id="where" aria-live="polite">0 bytes</span><button id="next" aria-label="Next byte (Space)">▶</button></div>
+  <div class="grp" id="reader"><button id="rd" aria-pressed="false" title="Read the bytes aloud from the ringed one (R)">Read back</button>
+    <button id="rdA" aria-pressed="true" title="Say each address, or only where it jumps">Addresses</button>
+    <select id="rdGap" aria-label="Pause between bytes"><option value="1000">1 s</option><option value="2000" selected>2 s</option><option value="3000">3 s</option><option value="5000">5 s</option></select>
+    <select id="rdL" aria-label="How letters are spoken"><option value="plain">A B C</option><option value="phonetic">Alfa Bravo</option></select></div>
+  <nav class="nav" aria-label="On this page"><a href="#keyin">Key-in</a><a href="#wiring">Wiring</a><a href="#bootstrap">Bootstrap</a><a href="#stage2">Stage 2</a></nav>
+</div>
+<div class="wrap">
+<section class="band" id="keyin">
+  <h1 id="ktitle">Key in the bootstrap at 0000</h1>
+  <p class="sub" id="ksub"></p>
+  <div class="efrow"><span>Your bridge uses</span>
+    <label>clock /EF <select class="efC"></select></label>
+    <label>data /EF <select class="efD"></select></label>
+    <a href="#wiring">Wiring ↓</a></div>
+  <ol class="steps" id="ksteps"></ol>
+  <p class="tip"><b>Keeping your place:</b> after keying in each byte, press <kbd>Space</kbd> (or ▶). That byte is marked done and the next one is ringed. <kbd>←</kbd> steps back, and tapping a byte jumps to it. <b>Read back</b> (<kbd>R</kbd>) says the bytes aloud from the ringed one, so you can check them against the machine.</p>
+  <details class="fixbox" id="kfixBox"><summary>If you key in a wrong byte</summary>
+    <ol class="steps" id="kfix"></ol>
+    <p class="hint" id="kfixAt"></p>
+  </details>
+  <ul class="err" id="kerr"></ul>
+  <div id="keys"></div>
+  <p class="hint" id="kres"></p>
+</section>
+<section class="band" id="wiring">
+  <h2>Wiring</h2>
+  <p class="sub" id="wsub"></p>
+  <svg class="wd" id="wdia" viewBox="0 0 860 300" role="img" aria-labelledby="wdiaT"><title id="wdiaT">Wiring diagram</title></svg>
+  <ul class="wl" id="wlist"></ul>
+  <figure class="photo">
+    <img src="img/elf-ii-arduino.webp" width="1300" height="731" loading="lazy" alt="An Arduino Uno on a breadboard beside an AVI ELF II, wired to an expansion slot through two resistors.">
+    <figcaption>The same wiring on a real AVI ELF II. The ELF II brings /EF2, /EF3 and ground out to its expansion slots, so the wires can go there instead of to the 1802 itself.</figcaption>
+  </figure>
+  <ul class="steps" id="wnotes" style="font-size:clamp(17px,1.9vw,20px)"></ul>
+  <p class="hint">Why it is wired this way: the 1802's /EF inputs are active low and the bootstrap only tests them, so the bridge just pulls two of them low. The 1k resistors keep the Arduino and anything else on the line (a keypad, another card) from fighting at full current. Q is optional: wired, it lets the page tell a good load from a bad one without you looking at the LED. The grounds must be joined, or the levels mean nothing. Any free pair of /EF lines works: pick the ones your bridge uses above, and the bootstrap, listings and this wiring all change to match. Other bridges (for example a Pico or the RP2350 on a cosmac-vdp card) work too, if they send the same waveform (<a href="https://github.com/jhitesma/cosmac-loader/blob/main/docs/PROTOCOL.md">docs/PROTOCOL.md</a>).</p>
+</section>
+<section class="band" id="bootstrap">
+  <h2>Bootstrap</h2>
+  <p class="sub" id="bsub">loader/bootstrap.asm, assembled for this host. Address, bytes, source.</p>
+  <div class="lst" id="lboot"></div>
+</section>
+<section class="band" id="stage2">
+  <h2>Stage 2</h2>
+  <p class="sub" id="s2sub"></p>
+  <div class="lst" id="ls2"></div>
+</section>
+<footer class="band">From <a href="https://github.com/jhitesma/cosmac-loader">cosmac-loader</a> on GitHub. The bootstrap, stage 2 and records are built by the same rules as the <code>cosmac-load</code> command-line tool, and its tests check them byte for byte.</footer>
+</div>
+<script src="data.js"></script>
+<script src="program.js"></script>
+<script src="loader.js"></script>
+<script src="stk500.js"></script>
+<script src="readback.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -43,6 +43,15 @@ repos are cosmac-color-life (LIFE ROMs, `rom.json`) and its cosmac-vdp card.
   stage-2 placement, `link.Bridge`, `cli.cmd_send`). Change both together;
   `test_site.py` compares them byte for byte. The page takes the bootstrap
   and stage 2 as byte templates made from `loader/*.asm` at build time.
+  Its listings are rows of (offset, length, source line) filled in by the
+  page, so they follow the chosen EF lines and placement.
+- The EF lines are a user choice, not a property of the machine: anything
+  that names them (profile `wiring`/`notes`, page text) uses `@CLK@`/`@DAT@`
+  (`@CLKPIN@`/`@DATPIN@` for pins), filled in by `core.ef_text` and its port
+  in `loader.js`.
+- Comments explain why (the reason, the constraint, what goes wrong
+  otherwise), never what the next line does. The loader `.asm` comments
+  are shown on the web page, so they are user documentation too.
 - Changing the record format or the bridge commands means bumping
   `PROTOCOL` in both `link.py` and the sketch, and updating
   `docs/PROTOCOL.md`.

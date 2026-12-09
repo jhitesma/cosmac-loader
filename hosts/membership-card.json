@@ -8,15 +8,30 @@
   "data_ef": 1,
   "q_led": true,
   "wiring": [
-    "Arduino D2 -> 1k -> 1802 pin 23 (/EF2)  clock",
-    "Arduino D3 -> 1k -> 1802 pin 24 (/EF1)  data",
+    "Arduino D2 -> 1k -> 1802 pin @CLKPIN@ (/EF@CLK@)  clock",
+    "Arduino D3 -> 1k -> 1802 pin @DATPIN@ (/EF@DAT@)  data",
     "Arduino GND -> card ground",
     "optional: 1802 pin 4 (Q) -> Arduino D4, so the tool can read the result"
   ],
-  "keyin": [
-    "Front panel: hold CLEAR, set LOAD (WAIT and CLEAR both on).",
-    "For each byte: set the eight data switches, press IN.",
-    "Back to CLEAR, then RUN. The bootstrap now waits for the Arduino."
+  "input_key": "IN",
+  "protect_on": "set READ down",
+  "protect_off": "set READ up",
+  "load": [
+    "Set WAIT up and CLR down. That is CLEAR: the 1802 resets, at address 0000.",
+    "Set READ up so memory can be written. READ down is the card's memory protect: IN then only reads memory.",
+    "Set WAIT down. WAIT and CLR both down is LOAD mode."
+  ],
+  "enter": [
+    "For each byte: set the eight data switches (up = 1, bit 7 on the left), then press IN."
+  ],
+  "run": [
+    "Set WAIT up (CLEAR, back to 0000), then set CLR up. WAIT and CLR both up is RUN."
+  ],
+  "fix": [
+    "Set READ down. Set WAIT up to go back to 0000, then WAIT down again for LOAD mode.",
+    "Press IN once for each byte before the wrong one. With READ down, each press shows a byte and moves on without changing it.",
+    "Set READ up, set the correct byte on the data switches and press IN.",
+    "Carry on keying in from there, or set READ down again and keep pressing IN to check the rest."
   ],
   "notes": [
     "Unconfirmed: check your card's revision for which EF lines are free. /EF3 is usually the bit-banged serial input and /EF4 the IN button, so the defaults use /EF2 and /EF1; override with --clock-ef/--data-ef.",

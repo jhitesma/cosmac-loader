@@ -3,6 +3,9 @@
 // Default wiring (5 V boards: Uno, Nano, Pro Mini 5 V, Leonardo):
 //   CLK_PIN  D2 -> 1k -> the host's clock /EF line (see `cosmac-load keyin`)
 //   DAT_PIN  D3 -> 1k -> the host's data  /EF line
+//            The 1k limits the current if something else on the host (a
+//            keypad, another card) drives the same line at the same time.
+//            Which /EF lines is up to you: the bootstrap is built for them.
 //   Q_PIN    D4 <- 1802 Q (optional: lets the tool read the result)
 //   GO_PIN   D5 -> push button to GND (only used with a payload.h)
 //   GND      -> the host's ground
@@ -51,14 +54,16 @@
 static const uint8_t PROTOCOL = 1;
 static WireTiming timing = {200, 600};
 
-// Asserted = line low (unless the buffer inverts).
+// The /EF inputs are active low, so asserted drives the pin low.
 void wire_clk(bool asserted) { digitalWrite(CLK_PIN, (asserted != INVERT) ? LOW : HIGH); }
 void wire_dat(bool asserted) { digitalWrite(DAT_PIN, (asserted != INVERT) ? LOW : HIGH); }
 void wire_wait_us(uint32_t us) {
-  while (us > 10000) { delayMicroseconds(10000); us -= 10000; }   // AVR: accurate below 16383
+  // AVR's delayMicroseconds is only accurate below 16383, so long waits go in steps.
+  while (us > 10000) { delayMicroseconds(10000); us -= 10000; }
   if (us) delayMicroseconds(us);
 }
 
+// Gives up after 2 s so a PC that dies mid-command can't wedge the bridge.
 static int readByteBlocking() {
   unsigned long t0 = millis();
   while (!Serial.available()) {
@@ -86,6 +91,8 @@ static void sendPayload() {
 #endif
 
 void setup() {
+  // Latch the idle (high) level before the pins become outputs: an output
+  // that starts low for even a moment is a clock pulse to a waiting bootstrap.
   wire_idle();
   pinMode(CLK_PIN, OUTPUT);
   pinMode(DAT_PIN, OUTPUT);
@@ -127,6 +134,9 @@ void loop() {
         if (b < 0) { Serial.write('E'); return; }
         buf[i] = (uint8_t)b;
       }
+      // Read the whole chunk before sending any of it: if the PC stalls
+      // mid-chunk we answer E with nothing on the wire, instead of leaving
+      // stage 2 holding half a record.
       digitalWrite(LED_BUILTIN, HIGH);
       for (int i = 0; i < n; i++) wire_send_byte(buf[i], timing);
       digitalWrite(LED_BUILTIN, LOW);

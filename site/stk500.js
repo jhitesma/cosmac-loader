@@ -44,7 +44,7 @@
       try {
         const r = await port.read(2, 200);
         if (r[0] === INSYNC && r[1] === OK) return true;
-      } catch (e) { /* try again */ }
+      } catch (e) { /* the bootloader may not be listening yet after the reset */ }
       await sleep(50);
     }
     return false;
@@ -71,7 +71,7 @@
       await cmd(port, [0x50], 0);
       const n = img.length / PAGE;
       for (let p = 0; p < n; p++) {
-        const a = (p * PAGE) >> 1;                         // word address
+        const a = (p * PAGE) >> 1;                         // STK500 counts flash in 16-bit words
         await cmd(port, [0x55, a & 0xFF, a >> 8], 0);
         await cmd(port, [0x64, 0, PAGE, 0x46, ...img.subarray(p * PAGE, (p + 1) * PAGE)], 0, 1000);
         progress(p + 1, 2 * n, 'writing');

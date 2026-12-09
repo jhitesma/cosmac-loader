@@ -11,6 +11,7 @@ FILE is Intel HEX (.hex), a cosmac-color-life rom.json, a .bin (loaded at
 0000) or FILE@ORG for a binary at a hex address.  Several files may be given.
 """
 import argparse
+import math
 import sys
 import time
 
@@ -134,8 +135,12 @@ def cmd_send(a):
         print('stage 2:')
         br.send(s2, tm, bar)
         print()
+        # stage 2 needs a moment to start before the first record; W takes
+        # whole ms, so round up
         br.wait_ms(max(1, -(-tm.settle_us // 1000)))
-    q_wired = not br.q()        # Q is off while stage 2 runs; a 1 means nothing is wired
+    # stage 2 keeps Q off while it loads and D4 is pulled up, so a 1 here
+    # means no Q wire
+    q_wired = not br.q()
     print('program:')
     br.send(recs, tm, bar)
     print(f'\nsent in {time.time() - t0:.1f} s')
@@ -143,9 +148,10 @@ def cmd_send(a):
         print(f'stage 2 jumps to {a.run:04X} if every checksum matched '
               '(Q blinks instead if one did not).')
     elif q_wired:
+        # long enough to see stage 2's slow blink toggle (see core.q_watch_s)
         time.sleep(0.2)
         samples = []
-        for _ in range(12):
+        for _ in range(math.ceil(core.q_watch_s(h) / 0.25)):
             samples.append(br.q()); time.sleep(0.25)
         if all(samples):
             print('Q is on: every checksum matched. RESET, then RUN.')

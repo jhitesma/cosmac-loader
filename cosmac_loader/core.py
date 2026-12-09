@@ -14,7 +14,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOADER_DIR = os.path.join(ROOT, 'loader')
 HOST_DIR = os.path.join(ROOT, 'hosts')
 
-BOOT_END = 0x0022          # the bootstrap occupies 0000-0021
+# The bootstrap is still running from 0000-0021 while stage 2 arrives, so
+# nothing may be loaded below here until it has handed over.
+BOOT_END = 0x0022
 
 # Timing, in 1802 instruction times (16 clock periods).  The worst path the
 # loader takes inside one clock phase is about 8 instructions; between bytes
@@ -24,6 +26,18 @@ BOOT_END = 0x0022          # the bootstrap occupies 0000-0021
 PHASE_INSTR = 20
 GAP_INSTR = 60
 SETTLE_INSTR = 200
+
+# Instructions between Q toggles when stage 2 reports an error: its BLINK loop
+# runs DEC/GLO/BNZ for 255 of every 256 counts and adds GHI/BNZ on the rest,
+# then toggles.  tests/test_end_to_end.py measures it in the simulator.
+BLINK_INSTR = 65536 * 3 + 256 * 2 + 3
+
+
+def q_watch_s(host):
+    """How long to sample Q after a load.  Shorter than one toggle and a
+    blinking Q (a checksum error) can look steady (success), which happens
+    at about 1 MHz with a fixed 3 s; two toggles is always enough."""
+    return max(3.0, 2 * BLINK_INSTR * 16 / host.clock_hz)
 
 
 # ---------------------------------------------------------------- hosts ----
@@ -38,8 +52,21 @@ class Host:
     data_ef: int
     q_led: bool = True
     wiring: list = field(default_factory=list)
-    keyin: list = field(default_factory=list)
+    # Front-panel steps, kept apart so the web page can show them for keying
+    # in any program, not only the bootstrap: into load mode at 0000, one
+    # byte, run from 0000, and correcting a wrong byte.
+    input_key: str = 'INPUT'
+    protect_on: str = 'turn memory protect on'
+    protect_off: str = 'turn memory protect off'
+    load: list = field(default_factory=list)
+    enter: list = field(default_factory=list)
+    run: list = field(default_factory=list)
+    fix: list = field(default_factory=list)
     notes: list = field(default_factory=list)
+
+    @property
+    def keyin(self):
+        return self.load + self.enter + self.run + ['The bootstrap now waits for the Arduino.']
 
     @property
     def ram_top(self):
@@ -53,18 +80,37 @@ def host_names():
     return sorted(f[:-5] for f in os.listdir(HOST_DIR) if f.endswith('.json'))
 
 
-def load_host(name, clock_hz=None, ram_top=None, clock_ef=None, data_ef=None):
+# 1802 DIP pin of each /EF input, for wiring instructions that follow the
+# lines actually chosen rather than the profile's defaults.
+EF_PIN = {1: 24, 2: 23, 3: 22, 4: 21}
+
+
+def read_profile(name):
     path = name if name.endswith('.json') else os.path.join(HOST_DIR, name + '.json')
     if not os.path.exists(path):
         raise SystemExit(f'unknown host {name!r}; known: {", ".join(host_names())}')
     with open(path) as f:
-        h = Host(**json.load(f))
+        return json.load(f)
+
+
+def ef_text(line, clock_ef, data_ef):
+    """Profile text with @CLK@/@DAT@ (and their pins) filled in, so the
+    wiring and notes printed beside a bootstrap match the lines it uses."""
+    return (line.replace('@CLKPIN@', str(EF_PIN[clock_ef])).replace('@DATPIN@', str(EF_PIN[data_ef]))
+                .replace('@CLK@', str(clock_ef)).replace('@DAT@', str(data_ef)))
+
+
+def load_host(name, clock_hz=None, ram_top=None, clock_ef=None, data_ef=None):
+    h = Host(**read_profile(name))
     if clock_hz: h.clock_hz = clock_hz
     if ram_top is not None: h.ram = [[0, ram_top]]
     if clock_ef: h.clock_ef = clock_ef
     if data_ef: h.data_ef = data_ef
+    # One line can't be both: the bootstrap would see every data 1 as a clock.
     if h.clock_ef == h.data_ef or not (1 <= h.clock_ef <= 4 and 1 <= h.data_ef <= 4):
         raise SystemExit('clock and data must be two different EF lines, 1-4')
+    h.wiring = [ef_text(w, h.clock_ef, h.data_ef) for w in h.wiring]
+    h.notes = [ef_text(n, h.clock_ef, h.data_ef) for n in h.notes]
     return h
 
 
@@ -103,7 +149,10 @@ def bootstrap(host, dest, length):
 
 
 def place_stage2(host, segments, at=None):
-    """Pick stage 2's address: the top of RAM, clear of the program."""
+    """Pick stage 2's address: the top of RAM, clear of the program.
+
+    The top, because programs usually start at 0000 and grow up, and there
+    stage 2 can survive a load (and a reset, with battery-backed RAM)."""
     size = stage2_size(host)
     if at is None:
         at = host.ram_top + 1 - size

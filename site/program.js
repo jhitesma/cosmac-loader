@@ -49,7 +49,7 @@
       } else if (type === 1) break;
       else if (type === 2) base = ((data[0] << 8) | data[1]) << 4;
       else if (type === 4) base = ((data[0] << 8) | data[1]) * 0x10000;
-      /* 03 and 05 (start address) are ignored, as in the tool */
+      /* 03 and 05 (start address) are ignored, as in the tool: Run at says where to start */
     }
     return { segs: merge(pieces, errors), errors };
   }
@@ -98,7 +98,8 @@
     return { segs: merge(pieces, errors), errors };
   }
 
-  /* rom.json from cosmac-color-life: loads from 0000 up to the last non-FF byte. */
+  /* rom.json from cosmac-color-life: loads from 0000 up to the last non-FF byte,
+     since the ROM is padded to 2 KB with FF and the padding would only cost wire time. */
   function parseRomJson(text) {
     let rom;
     try { rom = JSON.parse(text).rom; } catch (e) { return { segs: [], errors: ['not valid JSON'] }; }

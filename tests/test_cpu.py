@@ -58,7 +58,7 @@ def test_ef_branches_follow_the_pin():
 
 
 def test_mark_and_ret():
-    # R2 = 0x0080 stack; MARK saves X,P; RET restores X,P from M(R(X))
+    # MARK stores T = X,P (here 50) at R2, sets X = P and moves R2 down
     code = [0xF8, 0x80, 0xA2, 0xE5, 0x79]              # LDI 80; PLO R2; SEX 5; MARK
     c = run(code, steps=4)
     assert c.mem[0x80] == 0x50 and c.X == 0 and c.R[2] == 0x7F

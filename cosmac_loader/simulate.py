@@ -66,6 +66,8 @@ def simulate(host, segments, run=None, stage2_at=None, scale=1.0,
     cpu.reset()
 
     if run is not None:
+        # reset already has P = 0 and R0 = 0000, so `--run 0` would stop at
+        # once without the time check
         why = cpu.run(until_us=t_end + 4.5 * 65536 * 5 * 16 * 1e6 / host.clock_hz, stop=lambda c: c.P == 0 and c.R[0] == run and c.t_us > start_us)
         got = why == 'stop'
         status = 'ran' if got else ('blink' if _blinking(cpu) else 'stuck')
@@ -74,7 +76,8 @@ def simulate(host, segments, run=None, stage2_at=None, scale=1.0,
             return Result(not bad, status, bad or f'reached {run:04X} with P=0', cpu, org, t_end)
         return Result(False, status, f'did not reach {run:04X}', cpu, org, t_end)
 
-    # one blink period is ~65536 x 5 instructions; give it time for a few toggles
+    # stage 2 toggles Q at most every 65536 x 5 instructions of 16 clocks;
+    # 4.5 of those is room for the 3 toggles _blinking looks for
     blink_us = 65536 * 5 * 16 * 1e6 / host.clock_hz
     cpu.run(until_us=t_end + 4.5 * blink_us)
     if cpu.Q == 1 and not _blinking(cpu, t_end):

@@ -28,8 +28,16 @@
       if (h.clock_ef === h.data_ef || ![h.clock_ef, h.data_ef].every(e => e >= 1 && e <= 4)) {
         fail('clock and data must be two different EF lines, 1-4');
       }
+      const ef = t => efText(t, h.clock_ef, h.data_ef);
+      h.wiring = (h.wiring || []).map(ef);
+      h.notes = (h.notes || []).map(ef);
+      // core.Host.keyin: the bootstrap's steps are the general ones, then it waits.
+      h.keyin = [...h.load, ...h.enter, ...h.run, 'The bootstrap now waits for the Arduino.'];
       return h;
     }
+    /* core.ef_text: the profile's wiring and notes name the lines in use. */
+    const efText = (t, c, d) => t.replace(/@CLKPIN@/g, W.ef_pin[c]).replace(/@DATPIN@/g, W.ef_pin[d])
+      .replace(/@CLK@/g, c).replace(/@DAT@/g, d);
     const ramTop = h => Math.max(...h.ram.map(r => r[1]));
     const inRam = (h, s, e) => h.ram.some(([a, b]) => a <= s && e <= b);
     const stage2Size = () => W.stage2.length;
@@ -98,7 +106,7 @@
       const org = placeStage2(h, segs, o.at);
       const s2 = stage2(h, org);
       return { h, segs, org, s2, boot: bootstrap(h, org, s2.length), recs: records(segs, o.run),
-               tm: timing(h, o.slow || 1), run: o.run };
+               tm: timing(h, o.slow || 1), run: o.run, qWatchS: qWatchS(h) };
     }
     /* The bootstrap alone (no program yet), as `cosmac-load keyin`. */
     function keyin(o) {
@@ -107,9 +115,27 @@
       const s2 = stage2(h, org);
       return { h, org, s2, boot: bootstrap(h, org, s2.length) };
     }
+    /* core.q_watch_s: sample Q across two blink toggles, or an error looks like success. */
+    const qWatchS = h => Math.max(3, 2 * W.instr.blink * 16 / h.clock_hz);
     const estimateS = (tm, n2, nr) => ((n2 + nr) * tm.byte_us + tm.settle_us) / 1e6;
 
-    return { host, stage2, bootstrap, resident, placeStage2, checkProgram, records, timing, prepare, keyin, estimateS, ramTop };
+    /* A listing ([addr, bytes, source] rows) of loader/<which>.asm as it is
+       assembled for this host and placement: bytes from the filled image,
+       EF numbers put into the code but not into comments, whose @CLK@ and
+       @DAT@ are the names the header explains. */
+    function listing(which, h, image, base) {
+      return W.listings[which].map(([off, n, raw]) => {
+        const i = raw.indexOf(';'), code = i < 0 ? raw : raw.slice(0, i);
+        // padEnd keeps the comments in their column after "@CLK@" shrinks to a digit.
+        const src = i < 0 ? code.replace(/@CLK@/g, h.clock_ef).replace(/@DAT@/g, h.data_ef)
+          : code.replace(/@CLK@/g, h.clock_ef).replace(/@DAT@/g, h.data_ef).padEnd(code.length) + raw.slice(i);
+        if (off == null) return ['', '', src];
+        const bs = Array.from(image.slice(off, off + n), b => b.toString(16).toUpperCase().padStart(2, '0'));
+        return [h4(base + off), bs.join(' '), src];
+      });
+    }
+
+    return { host, listing, qWatchS, stage2, bootstrap, resident, placeStage2, checkProgram, records, timing, prepare, keyin, estimateS, ramTop };
   }
 
   /* ---- the bridge firmware (docs/PROTOCOL.md section 4) ---- */
@@ -186,7 +212,7 @@
     const poll = opt.pollMs ?? 250;
     await sleep(poll ? 200 : 0);
     const samples = [];
-    for (let i = 0; i < 12; i++) { samples.push(await br.q()); await sleep(poll); }
+    for (let i = 0; i < Math.ceil(prep.qWatchS / 0.25); i++) { samples.push(await br.q()); await sleep(poll); }
     if (samples.every(Boolean)) { say('ok', 'Q is on: every checksum matched. RESET, then RUN.'); return 'ok'; }
     if (samples.some(Boolean)) { say('bad', 'Q is blinking: a checksum did not match. Check the wiring, or try Slow ×2.'); return 'checksum'; }
     say('bad', 'Q stayed off: the loader did not finish. Check the wiring and EF lines.');

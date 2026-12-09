@@ -223,7 +223,7 @@ class CPU:
         self.D, self.DF = s & 0xFF, s >> 8
 
     def _sub(self, a, b, nb):
-        """a - b - (1 - nb); DF = 1 when there was no borrow."""
+        """a - b - (1 - nb): on the 1802, DF is the inverted borrow (1 = none)."""
         s = a - b - (1 - nb)
         self.D, self.DF = s & 0xFF, 1 if s >= 0 else 0
 
