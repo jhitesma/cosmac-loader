@@ -17,56 +17,77 @@
   <nav class="pages" aria-label="Pages"><a href="program.html" data-page="program">Key in a program</a><a href="load.html" data-page="load">Load with an Arduino</a><a href="bootstrap.html" data-page="bootstrap">Bootstrap &amp; wiring</a></nav>
   <button id="theme" title="Solarized light, dark, or as your system is set">Theme: auto</button>
 </header>
-<div class="wrap">
-<section class="band hero">
-  <h1>Get programs into your COSMAC 1802</h1>
-  <p class="sub">For the COSMAC Elf, the AVI ELF II, the 1802 Membership Card and other 1802 machines with a hex keypad or toggle switches. Key in any program by hand from large-print bytes with spoken read-back, or load it in seconds over two wires from an Arduino.</p>
+<div class="lw">
+<section class="band">
+  <div class="lhead">
+    <h1>Get programs into your COSMAC 1802</h1>
+    <p>For the COSMAC Elf, the AVI ELF II, the 1802 Membership Card and other 1802 machines with a hex keypad or toggle switches. Key in any program by hand from large-print bytes with spoken read-back, or load it in seconds over two wires from an Arduino.</p>
+  </div>
+  <div class="strip" role="img" aria-label="The first twelve bytes of the ELF II bootstrap as key-in cells. Six are done, and the seventh, F8 at 0006, is ringed as the next to key in."><div class="k done"><b>0000</b><i>F8</i></div><div class="k done"><b>0001</b><i>7F</i></div><div class="k done"><b>0002</b><i>B3</i></div><div class="k done"><b>0003</b><i>F8</i></div><div class="k done"><b>0004</b><i>8F</i></div><div class="k done"><b>0005</b><i>A3</i></div><div class="k on"><b>0006</b><i>F8</i></div><div class="k"><b>0007</b><i>71</i></div><div class="k"><b>0008</b><i>A4</i></div><div class="k"><b>0009</b><i>F8</i></div><div class="k"><b>000A</b><i>01</i></div><div class="k"><b>000B</b><i>A5</i></div></div>
+  <p class="say">Read back, at the ringed byte: <b>“address, zero, zero, zero, six … eff, eight”</b></p>
   <div class="cards">
-    <a class="card main" href="program.html"><b>Key in a program</b><span>Paste hex, or open a .hex, .bin or rom.json file. Every byte gets a large cell with its address and switch pattern, readable from across the bench. Press Space as you key in each one to keep your place, and have the page read the bytes back so you can check them by ear. No extra hardware needed.</span><em>Open the key-in page →</em></a>
+    <a class="card main" href="program.html"><b>Key in a program</b><span>Paste hex, or open a .hex, .bin or rom.json file. Every byte gets a large cell with its address and switch pattern, and steps for your machine's front panel. Press Space after each byte to keep your place, and have the page read the bytes back so you can check them by ear. It needs no extra hardware.</span><em>Open the key-in page</em></a>
     <a class="card" href="load.html"><b>Load with an Arduino</b><span>Wire an Uno or Nano to two /EF lines, key in a 34-byte bootstrap, and send any program in seconds from Chrome or Edge. The page can flash the Arduino for you.</span><em>Load a program →</em></a>
     <a class="card" href="bootstrap.html"><b>Bootstrap &amp; wiring</b><span>The bytes to key in for your machine, a wiring diagram for the /EF lines your bridge uses, and the annotated loader listings.</span><em>See the bootstrap →</em></a>
   </div>
 </section>
-<section class="band prose" id="how">
-  <h2>How it works</h2>
-  <figure class="photo">
+
+<section class="band rule two" id="how">
+  <div>
+    <h2>How it works</h2>
+    <div class="stages">
+      <div><b>Bootstrap</b>34 bytes you key in at 0000. It watches two /EF inputs, a clock and a data line, and receives the next stage.</div>
+      <div><b>Stage 2</b>113 bytes the bootstrap receives and jumps to, at the top of RAM. It reads records with addresses and checksums, so a program can go anywhere and a bad transfer is caught.</div>
+      <div><b>Your program</b>Stage 2 stores it at the addresses in the file. Then Q comes on if every checksum matched and blinks if one didn't, or the program starts at the address you give.</div>
+    </div>
+    <p>The 1802's /EF lines are inputs that a program can test with a branch, and most 1802 machines have a couple free. The bridge pulls two of them low in turn, one bit at a time. It sets the pace and the 1802 follows the clock line, so the loader has no timing loops and works at any CPU clock.</p>
+    <p>Two stages, because every byte of the bootstrap costs you a keypress or eight switch flips. Stage 2 comes over the wire and does the rest. With battery-backed RAM (the ELF II's option), stage 2 stays put, and next time you key in only 3 bytes: a jump to it.</p>
+  </div>
+  <figure class="photo" style="margin:0">
     <img src="img/elf-ii-arduino.webp" width="1300" height="731" loading="lazy" alt="An Arduino Uno on a breadboard beside an AVI ELF II. Two signal wires run through resistors on the breadboard to an expansion slot on the ELF II, and a third joins the grounds.">
     <figcaption>An Arduino Uno loading an AVI ELF II. The two signal wires go through resistors on the breadboard to /EF2 and /EF3 on an expansion slot, and a third wire joins the grounds. Nothing on the ELF II was modified.</figcaption>
   </figure>
-  <div class="flow">
-    <div><b>1 · Bootstrap</b>34 bytes you key in at 0000. It watches two /EF inputs, a clock and a data line, and receives the next stage.</div>
-    <div><b>2 · Stage 2</b>113 bytes the bootstrap receives and jumps to, at the top of RAM. It reads records with addresses and checksums, so a program can go anywhere and a bad transfer is caught.</div>
-    <div><b>3 · Your program</b>Stage 2 stores it at the addresses in the file. Then Q comes on if every checksum matched and blinks if one didn't, or the program starts at the address you give.</div>
+</section>
+
+<section class="band rule two">
+  <div>
+    <h2>What you need</h2>
+    <ul>
+      <li>To key in by hand: just this page, on any computer or tablet you can see from the machine.</li>
+      <li>To load over the wire: an Arduino Uno or Nano (any 5 V board works; a 3.3 V board needs a 74HCT buffer), two 1k resistors and three or four jumper wires.</li>
+      <li>Chrome, Edge or Opera on a desktop computer, for loading. Other browsers can still use the key-in pages.</li>
+      <li>The bridge firmware on the Arduino. The Load page can flash it, or use <code>make upload</code>.</li>
+    </ul>
   </div>
-  <p>The 1802's /EF lines are inputs that a program can test with a branch, and most 1802 machines have a couple free. The bridge (an Arduino Uno or Nano) pulls two of them low in turn, one bit at a time. The bridge sets the pace and the 1802 just follows the clock line, so the loader has no timing loops and works at any CPU clock.</p>
-  <p>Why two stages: every byte of the bootstrap costs you a keypress or eight switch flips, so it does the least it can. Stage 2 comes over the wire and does the rest. With battery-backed RAM (the ELF II's option), stage 2 stays put, and next time you key in only 3 bytes: a jump to it.</p>
+  <div>
+    <h2>Loading, step by step</h2>
+    <ol>
+      <li>Pick your machine on the Load page. If yours isn't listed, the one with the closest RAM and front panel will do: the RAM top, CPU clock and EF lines can all be changed.</li>
+      <li><a href="bootstrap.html#wiring">Wire the Arduino</a> to the 1802: two /EF lines through 1k resistors, ground, and optionally Q. If your bridge must use other /EF lines, choose them there; the bootstrap changes to match.</li>
+      <li>Choose your program on the <a href="load.html">Load</a> page and connect the Arduino.</li>
+      <li><a href="bootstrap.html#keyin">Key in the bootstrap</a> and start it.</li>
+      <li>Press <b>Send</b>.</li>
+    </ol>
+  </div>
+</section>
 
-  <h2>What you need</h2>
-  <ul>
-    <li>An Arduino Uno or Nano (any 5 V board works; a 3.3 V board needs a 74HCT buffer), two 1k resistors and three or four jumper wires.</li>
-    <li>Chrome, Edge or Opera on a desktop computer, to load from this page. Other browsers can still use the key-in pages.</li>
-    <li>The bridge firmware on the Arduino. This page can flash it (on the Load page), or use <code>make upload</code>.</li>
-  </ul>
+<section class="band rule two">
+  <div>
+    <h2>Keeping your place</h2>
+    <p>On both key-in pages, press Space after keying in each byte. It is marked done and the next one is ringed, so you can look away and come back to the right byte. Arrow keys step either way, and tapping a byte jumps to it.</p>
+    <p>Each page also gives your machine's steps for load mode, memory protect and running, and how to correct a wrong byte without starting over.</p>
+  </div>
+  <div>
+    <h2>Read back</h2>
+    <p>After keying in, press <b>Read back</b> (or R) and step through memory on the machine while the page says each byte. It starts from the ringed byte, moves the ring as it goes, and pauses between bytes as long as you choose. Turn <b>Addresses</b> off to hear only the bytes; the address is then said only at the start and wherever it jumps. <b>Alfa Bravo</b> says letters phonetically, since B, C, D and E are easy to mix up.</p>
+  </div>
+</section>
 
-  <h2>Getting started</h2>
-  <ol>
-    <li>Pick your machine on the Load page. If yours isn't listed, the one with the closest RAM and front panel will do: the RAM top, CPU clock and EF lines can all be changed.</li>
-    <li><a href="bootstrap.html#wiring">Wire the Arduino</a> to the 1802: two /EF lines through 1k resistors, ground, and optionally Q. If your bridge must use other /EF lines, choose them there; the bootstrap changes to match.</li>
-    <li>Choose your program on the <a href="load.html">Load</a> page and connect the Arduino.</li>
-    <li><a href="bootstrap.html#keyin">Key in the bootstrap</a> and start it. Use <b>Read back</b> to hear the bytes and check them against the machine as you step through.</li>
-    <li>Press <b>Send</b>.</li>
-  </ol>
-  
-
-  <h2>Keeping your place, and read back</h2>
-  <p>On both key-in pages, press Space after keying in each byte: it is marked done and the next one is ringed, so you can look away and come back to the right byte. Arrow keys step either way, and tapping a byte jumps to it.</p>
-  <p>After keying in, press <b>Read back</b> (or the R key) on either key-in page and step through memory on the machine while the page says each byte: “address, zero, zero, one, ay … eff, eight”. It starts from the ringed byte, moves the ring as it goes, and pauses between bytes as long as you choose. Turn <b>Addresses</b> off to hear only the bytes; the address is then said only at the start and wherever it jumps. <b>Alfa Bravo</b> says letters phonetically, since B, C, D and E are easy to mix up.</p>
-
-  <h2>More</h2>
-  <p>The source, the command-line tool and the wire protocol are on <a href="https://github.com/jhitesma/cosmac-loader">GitHub</a>. This page is built from the same loader sources as the tool, and its tests check that both produce the same bytes.</p>
+<section class="band rule">
+  <p style="font-size:17px;max-width:none;margin:0">The source, the <code>cosmac-load</code> command-line tool and the wire protocol are on <a href="https://github.com/jhitesma/cosmac-loader">GitHub</a>. These pages are built from the same loader sources as the tool, and its tests check that both produce the same bytes.</p>
 </section>
 </div>
-<footer class="band">From <a href="https://github.com/jhitesma/cosmac-loader">cosmac-loader</a> on GitHub. The bootstrap, stage 2 and records are built by the same rules as the <code>cosmac-load</code> command-line tool, and its tests check them byte for byte.</footer>
+<footer class="band lw">COSMAC Loader is open source, on <a href="https://github.com/jhitesma/cosmac-loader">GitHub</a>.</footer>
 <script src="app.js"></script>
 </body>
 </html>
