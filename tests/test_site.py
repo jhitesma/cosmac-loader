@@ -48,19 +48,20 @@ def test_pages_only_use_ids_they_have(built):
         app = f.read()
     need = {
         'program.html': ['src', 'org', 'file', 'clear', 'errs', 'sum', 'segs', 'where', 'prev', 'next', 'sw', 'hosts',
-                         'psteps', 'pstart', 'prun', 'pjump', 'pfix', 'pfixAt',
+                         'psteps', 'pstart', 'prun', 'pjump', 'pfix', 'pfixAt', 'pflags', 'pfixBox',
                          'rd', 'rdA', 'rdGap', 'rdL', 'reader', 'up', 'dn', 'theme'],
         'load.html': ['src', 'org', 'hosts', 'oRun', 'oRes', 'oSlow', 'oRam', 'oAt', 'oClk', 'planErr', 'plan',
                       'bootTxt', 'bootH', 'lsteps', 'connW', 'conn', 'bConnect', 'bPort', 'bFlash', 'fBoard',
                       'flashBox', 'fwInfo', 'noserial', 'bSend', 'prog', 'plab', 'log', 'theme'],
         'bootstrap.html': ['hosts', 'ktitle', 'ksub', 'ksteps', 'kerr', 'keys', 'kres', 'wsub', 'wdia', 'wlist',
                            'wnotes', 'lboot', 's2sub', 'ls2', 'where', 'prev', 'next', 'sw', 'cm', 'rd', 'theme',
-                           'kfix', 'kfixAt'],
+                           'kfix', 'kfixAt', 'kflags', 'kfixBox'],
         'index.html': ['theme'],
     }
     for name, ids in need.items():
         for i in ids:
-            assert f"'{i}'" in app, i
+            # ids shared by the two key-in pages are built as pre + 'fixAt' etc.
+            assert f"'{i}'" in app or f"+'{i[1:]}'" in app, i
             assert f'id="{i}"' in pages[name], (name, i)
 
 

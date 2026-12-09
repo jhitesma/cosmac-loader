@@ -160,3 +160,7 @@ progress{width:min(100%,640px);height:22px;accent-color:var(--led);display:block
 @media(max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .strip .k b{font-size:13px}
+.k.bad{border-color:var(--bad);border-style:dashed}
+.k.bad.on{border-style:solid}
+.k.bad b::after{content:' fix';color:var(--bad);font-weight:700}
+.fixbox .clr{min-height:36px;font-size:15px;margin-inline-start:8px}

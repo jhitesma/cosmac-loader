@@ -23,6 +23,18 @@ let host = store.get('cl-host','avi-elf-ii'); if (!HOSTS.includes(host)) host = 
 let fs = +store.get('cl-fs',30) || 30;
 let mark = VIEW ? +store.get('cl-mark-'+VIEW,-1) : -1;
 let program = {segs: [], errors: []};
+// Bytes flagged as keyed in wrong, by address: a read-back pass finds them,
+// and the next pass through memory stops to fix them.
+let flags = new Set(); try { flags = new Set(JSON.parse(store.get('cl-flags-'+VIEW,'[]'))); } catch (e) {}
+const saveFlags = () => store.set('cl-flags-'+VIEW, JSON.stringify([...flags]));
+const cellAddr = k => parseInt(k.querySelector('b').textContent, 16);
+function toggleFlag(i){
+  const k = allCells()[i]; if (!k) return;
+  const a = cellAddr(k);
+  if (flags.has(a)) flags.delete(a); else flags.add(a);
+  saveFlags(); showMark(false);
+}
+function clearFlags(){ flags.clear(); saveFlags(); showMark(false); }
 
 /* ---- theme: Solarized light or dark, or follow the system ---- */
 const THEMES = ['auto','light','dark'];
@@ -103,9 +115,10 @@ const allCells = () => [...document.querySelectorAll('.k')];
 function showMark(scroll){
   if (!VIEW) return;
   const ks = allCells(), m = mark;
-  ks.forEach((k,i) => { k.classList.toggle('on', i === m); k.classList.toggle('done', m >= 0 && i < m); });
+  ks.forEach((k,i) => { k.classList.toggle('on', i === m); k.classList.toggle('done', m >= 0 && i < m); k.classList.toggle('bad', flags.has(cellAddr(k))); });
   const k = ks[m];
-  $('where').textContent = k ? `${k.querySelector('b').textContent}  ${m+1}/${ks.length}` : `${ks.length} bytes`;
+  $('where').textContent = (k ? `${k.querySelector('b').textContent}  ${m+1}/${ks.length}` : `${ks.length} bytes`) +
+    (flags.size ? `  · ${flags.size} flagged` : '');
   if (k && scroll) k.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   store.set('cl-mark-'+VIEW, m);
   renderFixAt();
@@ -213,12 +226,19 @@ const li = a => a.map(s => `<li>${esc(s)}</li>`).join('');
 const panelHost = () => { try { return LD.host(host, {}); } catch (e) { return null; } };
 // Load mode starts at 0000 on these machines, so a byte's address is also the
 // number of presses (memory protect on) it takes to get to it.
+const presses = a => a ? `${a} press${a > 1 ? 'es' : ''} before it` : 'no presses before it';
 function renderFixAt(){
-  const el = $(PAGE === 'program' ? 'pfixAt' : 'kfixAt'); if (!el) return;
+  const pre = PAGE === 'program' ? 'p' : 'k', el = $(pre+'fixAt'); if (!el) return;
   const c = mark >= 0 ? cellAt(mark) : null;
   el.textContent = !c ? 'Tap the wrong byte to ring it, and this says how many presses come before it.'
-    : c.addr === 0 ? 'The ringed byte is at 0000, so no presses come before it: go straight to the correction.'
-    : `The ringed byte is at ${h4(c.addr)}, so ${c.addr} press${c.addr > 1 ? 'es' : ''} come before it.`;
+    : `The ringed byte is at ${h4(c.addr)}: ${presses(c.addr)}.`;
+  // Only flags for bytes on the page: a flag left from an older program means nothing here.
+  const shown = new Set(allCells().map(cellAddr));
+  const list = [...flags].filter(a => shown.has(a)).sort((a, b) => a - b);
+  $(pre+'flags').innerHTML = list.length
+    ? `<b>Flagged to fix:</b> ${list.map(a => `${h4(a)} (${presses(a)})`).join(', ')}. <button type="button" class="clr">Clear flags</button>`
+    : 'Right-click a byte, or press X on the ringed one, to flag it as wrong; the flags list here with how to reach each one.';
+  if (list.length) $(pre+'fixBox').open = true;
 }
 function renderSteps(){
   if (PAGE !== 'program' && PAGE !== 'bootstrap') return;
@@ -386,7 +406,7 @@ function initProgramInput(){
   let t;
   const saveCode = () => { store.set('cl-src', $('src').value); store.set('cl-org', $('org').value); };
   // A new program invalidates the place kept in the old one.
-  const fresh = () => { mark = -1; store.set('cl-mark-code', -1); };
+  const fresh = () => { mark = -1; store.set('cl-mark-code', -1); flags.clear(); saveFlags(); };
   $('src').value = store.get('cl-src', '');
   $('org').value = store.get('cl-org', '0000');
   $('src').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { saveCode(); renderProgram(); }, 200); });
@@ -428,7 +448,8 @@ async function toggleRead(){
       // Without addresses, the listener still needs one wherever the next byte isn't at the next address.
       const jump = lastAddr === null || c.addr !== lastAddr + 1;
       lastAddr = c.addr;
-      return Readback.phrases(c.addr, c.byte, {address: $('rdA').getAttribute('aria-pressed') === 'true', jump, width, phonetic: $('rdL').value === 'phonetic'});
+      const say = Readback.phrases(c.addr, c.byte, {address: $('rdA').getAttribute('aria-pressed') === 'true', jump, width, phonetic: $('rdL').value === 'phonetic'});
+      return flags.has(c.addr) ? ['flagged', ...say] : say;
     },
     advance: () => {
       if (mark >= allCells().length - 1) { ended = true; return false; }
@@ -463,6 +484,12 @@ function setSw(on, keep = true){
 }
 const loadSw = () => setSw(store.get(swKey(), swDefault()) === '1', false);
 function initKeying(){
+  // Right-click (long-press on touch screens) flags a byte; the browser's menu has nothing useful on a cell.
+  document.addEventListener('contextmenu', e => {
+    const k = e.target.closest('.k'); if (!k) return;
+    e.preventDefault(); toggleFlag(allCells().indexOf(k));
+  });
+  document.addEventListener('click', e => { if (e.target.closest('.fixbox .clr')) clearFlags(); });
   document.addEventListener('click', e => {
     const k = e.target.closest('.k'); if (!k) return;
     const i = allCells().indexOf(k); mark = i === mark ? -1 : i; showMark(false);
@@ -472,6 +499,7 @@ function initKeying(){
   document.addEventListener('keydown', e => {
     if (e.target.closest('textarea,input,select,summary') || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'r' && reader) { e.preventDefault(); toggleRead(); }
+    else if (e.key === 'x' && mark >= 0) { e.preventDefault(); toggleFlag(mark); }
     else if (['ArrowRight',' ','n'].includes(e.key)) { e.preventDefault(); move(1); }
     else if (['ArrowLeft','p'].includes(e.key)) { e.preventDefault(); move(-1); }
   });
@@ -485,7 +513,7 @@ function renderAll(){ renderEf(); renderBootstrap(); renderSteps(); renderPlan()
 if ($('hosts')) $('hosts').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   host = b.dataset.h; store.set('cl-host', host);
-  if (PAGE === 'bootstrap') mark = -1;   // a new bootstrap; a pasted program stays the same
+  if (PAGE === 'bootstrap') { mark = -1; flags.clear(); saveFlags(); }   // a new bootstrap; a pasted program stays the same
   renderHosts(); renderAll();
   if (PAGE === 'bootstrap') loadSw();
 });
