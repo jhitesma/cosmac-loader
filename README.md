@@ -131,9 +131,10 @@ On both key-in pages, press Space after keying in each byte: it is marked
 done and the next one is ringed, so you keep your place (← steps back, and
 a byte can be tapped to jump to it). **Read back** (or the R key), on the Bootstrap and Key in a
 program pages, says each byte aloud from the ringed one on ("address, zero,
-zero, one, ay … eff, eight"), moving the ring as it goes, with a pause you
+zero, one, A … F, eight"), moving the ring as it goes, with a pause you
 choose between bytes, so you can step through memory on the machine and
-check it by ear. Addresses can be left out (they are then said only at the
+check it by ear. Addresses are two digits when the whole program is below
+0100, four otherwise. Addresses can be left out (they are then said only at the
 start and where they jump), and letters can be phonetic (Alfa, Bravo …).
 Files never leave the browser.
 

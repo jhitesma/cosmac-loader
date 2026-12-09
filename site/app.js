@@ -420,6 +420,7 @@ async function toggleRead(){
   if (!allCells().length) return;
   if (mark < 0) { mark = 0; showMark(true); }
   let lastAddr = null, ended = false;
+  const width = cellAt(allCells().length - 1).addr > 0xFF ? 4 : 2;
   setReading(true);
   await reader.play({
     current: () => {
@@ -427,16 +428,16 @@ async function toggleRead(){
       // Without addresses, the listener still needs one wherever the next byte isn't at the next address.
       const jump = lastAddr === null || c.addr !== lastAddr + 1;
       lastAddr = c.addr;
-      return Readback.phrases(c.addr, c.byte, {address: $('rdA').getAttribute('aria-pressed') === 'true', jump, phonetic: $('rdL').value === 'phonetic'});
+      return Readback.phrases(c.addr, c.byte, {address: $('rdA').getAttribute('aria-pressed') === 'true', jump, width, phonetic: $('rdL').value === 'phonetic'});
     },
     advance: () => {
       if (mark >= allCells().length - 1) { ended = true; return false; }
       move(1); return true;
     },
-    gapMs: +$('rdGap').value, partMs: 700, rate: 0.9,
+    gapMs: +$('rdGap').value, partMs: 300, rate: 1.15,
   });
   setReading(false);
-  if (ended) reader.speak('that was the last byte', 0.9);
+  if (ended) reader.speak('that was the last byte', 1.15);
 }
 function initReader(){
   if (!reader) { $('reader').hidden = true; return; }

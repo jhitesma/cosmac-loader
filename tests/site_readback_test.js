@@ -16,16 +16,17 @@ const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
 test('hex is spoken digit by digit, letters plain or phonetic', () => {
-  assert.equal(R.words('F8'), 'eff, eight');
-  assert.equal(R.words('0A'), 'zero, ay');
+  assert.equal(R.words('F8'), 'F, eight');
+  assert.equal(R.words('0A'), 'zero, A');
   assert.equal(R.words('BD', true), 'bravo, delta');
-  assert.equal(R.words('7F00'), 'seven, eff, zero, zero');
+  assert.equal(R.words('7F00'), 'seven, F, zero, zero');
 });
 
 test('address only when asked, or at a jump', () => {
-  assert.deepEqual(R.phrases(0x001A, 0xC4, { address: true }), ['address, zero, zero, one, ay', 'see, four']);
+  assert.deepEqual(R.phrases(0x001A, 0xC4, { address: true }), ['address, zero, zero, one, A', 'see, four']);
   assert.deepEqual(R.phrases(0x001A, 0xC4, {}), ['see, four']);
   assert.deepEqual(R.phrases(0x7F00, 0x00, { jump: true, phonetic: true }), ['address, seven, foxtrot, zero, zero', 'zero, zero']);
+  assert.deepEqual(R.phrases(0x12, 0xF8, { address: true, width: 2 }), ['address, one, two', 'F, eight']);
 });
 
 test('play reads every item in order, then stops', async () => {

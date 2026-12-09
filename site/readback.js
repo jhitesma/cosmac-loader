@@ -9,13 +9,15 @@
   'use strict';
   const DIGIT = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
   const LETTER = {
-    plain: { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'eff' },
+    // A and F as bare capitals: engines read "ay" as "aye" and spell "eff"
+    // out as E, F, F, but say a lone capital letter by its name.
+    plain: { A: 'A', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'F' },
     phonetic: { A: 'alfa', B: 'bravo', C: 'charlie', D: 'delta', E: 'echo', F: 'foxtrot' },
   };
   const hex = (n, w) => n.toString(16).toUpperCase().padStart(w, '0');
 
   /* Commas make the engine pause a little between digits, which is what
-     keeps "one, eff" from running together as "one-eff". */
+     keeps "one, F" from running together. */
   function words(h, phonetic) {
     const L = LETTER[phonetic ? 'phonetic' : 'plain'];
     return Array.from(h, c => /\d/.test(c) ? DIGIT[+c] : L[c]).join(', ');
@@ -23,11 +25,13 @@
 
   /* What to say for one byte, as separate utterances so the player can put
      a short pause between address and value.  The address is always said
-     when asked for, and otherwise only where the reader can't infer it:
-     the first byte read and any jump to a new place. */
+     when asked for, and otherwise only where the listener can't infer it:
+     the first byte read and any jump to a new place.  o.width is its digits:
+     2 when the whole program is below 0100, since the leading zeros then
+     tell the listener nothing. */
   function phrases(addr, byte, o = {}) {
     const out = [];
-    if (o.address || o.jump) out.push(`address, ${words(hex(addr, 4), o.phonetic)}`);
+    if (o.address || o.jump) out.push(`address, ${words(hex(addr, o.width || 4), o.phonetic)}`);
     out.push(words(hex(byte, 2), o.phonetic));
     return out;
   }
